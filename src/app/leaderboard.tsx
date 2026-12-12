@@ -13,19 +13,22 @@ const ABOUT = {
     'Track daily, weekly, and all-time distance records',
     'Compete globally and climb the rankings',
   ],
-  pikkrs: ["Ranked by number of Flikkables you've Pikkd", 'Each Pikk counts toward your total', 'Become the ultimate Pikkr!'],
+  pikkrs: ["Ranked by number of Flikkables you've Pikkd", 'Track daily, weekly, and all-time Pikks', 'Become the ultimate Pikkr!'],
+  likes: ["Ranked by how many players liked your card", "Tap a player's name anywhere in the game to like their card", 'One like per player'],
 };
+
+const SUBTITLE = { flikkrs: 'Top Flikkrs', pikkrs: 'Top Pikkrs', likes: 'Most Liked' };
+const UNIT = { flikkrs: 'Total KMs', pikkrs: 'Pikks', likes: 'Likes' };
 
 export default function LeaderboardScreen() {
   const s = useLeaderboardScreen();
-  const flikkrs = s.type === 'flikkrs';
 
   return (
     <View className="flex-1 bg-background">
       <ScrollView className="flex-1 bg-background" contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6">
-        <BackHeader title="Leaderboard" subtitle={flikkrs ? 'Top Flikkrs' : 'Top Pikkrs'} />
+        <BackHeader title="Leaderboard" subtitle={SUBTITLE[s.type]} />
 
-        <Segmented values={RANKING_TYPES} value={s.type} onChange={s.setType} labels={['Top Flikkrs', 'Top Pikkrs']} />
+        <Segmented values={RANKING_TYPES} value={s.type} onChange={s.setType} labels={['Flikkrs', 'Pikkrs', 'Most Liked']} />
 
         {s.me ? (
           <Card className="flex-row items-center justify-between">
@@ -34,13 +37,13 @@ export default function LeaderboardScreen() {
               <Text className="text-3xl font-bold text-accent">#{s.me.rank}</Text>
             </View>
             <View className="items-end gap-0.5">
-              <Text className="text-sm text-muted">{flikkrs ? 'Total KMs' : 'Pikks'}</Text>
+              <Text className="text-sm text-muted">{UNIT[s.type]}</Text>
               <Text className="text-2xl font-bold text-foreground">{s.me.value.toLocaleString()}</Text>
             </View>
           </Card>
         ) : null}
 
-        {flikkrs ? (
+        {s.type !== 'likes' ? (
           <Segmented values={RANKING_PERIODS} value={s.period} onChange={s.setPeriod} labels={['Daily', 'Weekly', 'All Time']} />
         ) : null}
 

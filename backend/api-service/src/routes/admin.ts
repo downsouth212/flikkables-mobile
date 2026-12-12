@@ -5,7 +5,7 @@ import { authMiddleware } from '../middleware/auth'
 import { createDb } from '../db/client'
 import { admins, flikkables, gameSettings, journeys, postcards, profiles } from '../db/schema'
 import { adminRole, DEFAULT_SETTINGS, loadBattles, loadSettings, type AdminRole, type GameSettings } from '../game-admin'
-import { CITIES } from '../game-cities'
+import { worldCities } from '../game-cities'
 import { haversineKm, offset, rollRarity, SYSTEM_OWNER_ID } from './game'
 
 type AdminEnv = HonoEnv & { Variables: HonoEnv['Variables'] & { role: AdminRole } }
@@ -27,16 +27,17 @@ function db(c: { env: HonoEnv['Bindings'] }) {
 }
 
 function nearestPlace(lat: number, lng: number) {
-  let best = CITIES[0]!
+  const all = worldCities()
+  let best = all[0]!
   let bestKm = Infinity
-  for (const city of CITIES) {
+  for (const city of all) {
     const km = haversineKm(lat, lng, city.lat, city.lng)
     if (km < bestKm) {
       best = city
       bestKm = km
     }
   }
-  return bestKm < 60 ? `${best.name}, ${best.country}` : 'Somewhere wild'
+  return bestKm < 80 ? `${best.name}, ${best.country}` : 'Somewhere wild'
 }
 
 adminRoutes.get('/admin/overview', async (c) => {

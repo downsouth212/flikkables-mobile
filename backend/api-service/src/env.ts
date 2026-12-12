@@ -15,6 +15,8 @@ export interface Bindings {
   R2_STORAGE: R2Bucket
   R2_PUBLIC: R2Bucket
   QUEUE_DEFAULT: Queue
+  // Google AI Studio key for postcard images (Nano Banana), saved in Backend secrets.
+  GEMINI_API_KEY?: string
   // Uptrace OTLP exporter — see infra/uptrace/ and the per-tenant observability
   // spec. UPTRACE_OTLP_URL is a [vars] entry (per-env constant); UPTRACE_DSN
   // is a Worker Secret PUT'd by deploy.sh after wrangler deploy.

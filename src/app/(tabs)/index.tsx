@@ -120,7 +120,7 @@ export default function HomeScreen() {
                   count={s.garden.length}
                   line="Relaxing in garden"
                   hint="Tap to view Garden"
-                  empty="Move Flikkables here from the Airport"
+                  empty="Preparing for travel!"
                   onPress={() => s.openPlace('garden')}
                 />
               </View>
@@ -137,11 +137,13 @@ export default function HomeScreen() {
             </View>
             {s.atHome.length === 0 ? (
               <Card className="items-center gap-3">
-                <Text className="text-5xl">🥚</Text>
-                <Text className="text-lg font-bold text-foreground">No Flikkables Yet</Text>
-                <Text className="text-center text-sm text-muted">Create your first Flikkable to start the adventure!</Text>
+                <Text className="text-5xl">{s.veteran ? '🧳' : '🥚'}</Text>
+                <Text className="text-lg font-bold text-foreground">{s.veteran ? 'Everyone’s Out Exploring' : 'No Flikkables Yet'}</Text>
+                <Text className="text-center text-sm text-muted">
+                  {s.veteran ? 'None of your Flikkables are home right now.' : 'Create your first Flikkable to start the adventure!'}
+                </Text>
                 <Button onPress={s.create}>
-                  <Button.Label>Create Flikkable</Button.Label>
+                  <Button.Label>{s.veteran ? 'Create Another' : 'Create Flikkable'}</Button.Label>
                 </Button>
               </Card>
             ) : null}

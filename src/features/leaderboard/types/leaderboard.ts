@@ -1,4 +1,4 @@
-export type RankingType = 'flikkrs' | 'pikkrs';
+export type RankingType = 'flikkrs' | 'pikkrs' | 'likes';
 export type RankingPeriod = 'daily' | 'weekly' | 'all';
 
 export interface RankedPlayer {

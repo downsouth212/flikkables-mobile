@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { adminApi } from '@/features/admin/utils/admin-api';
+import type { Rarity } from '@/features/game/types/game';
 import type { CharacterTemplate } from '@/features/postcards/types/postcard';
 import { confirmDelete } from '@/lib/confirm';
 
@@ -8,6 +9,7 @@ export function useTemplatesScreen() {
   const [templates, setTemplates] = useState<CharacterTemplate[] | null>(null);
   const [style, setStyle] = useState('');
   const [count, setCount] = useState('5');
+  const [rarity, setRarity] = useState<Rarity | 'random'>('random');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function useTemplatesScreen() {
     run('generate', async () => {
       if (!style.trim()) throw new Error('Please enter a style description');
       const n = Math.max(1, Math.min(10, Number(count) || 5));
-      const r = await adminApi.generateTemplates(style.trim(), n);
+      const r = await adminApi.generateTemplates(style.trim(), n, rarity === 'random' ? undefined : rarity);
       await load();
       return `Generating ${r.templates.length} character templates...`;
     });
@@ -82,5 +84,5 @@ export function useTemplatesScreen() {
         }),
     });
 
-  return { templates, style, setStyle, count, setCount, busy, error, notice, generate, update, costs, setCosts, saveCost, askDelete, load };
+  return { templates, style, setStyle, count, setCount, rarity, setRarity, busy, error, notice, generate, update, costs, setCosts, saveCost, askDelete, load };
 }

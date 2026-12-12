@@ -3,6 +3,7 @@ import { useToast } from 'heroui-native';
 import { useState } from 'react';
 import { Presets } from 'react-native-pulsar';
 
+import { PET_TAPS } from '@/features/game/components/heart-meter';
 import { usePlaceItems } from '@/features/game/hooks/use-place-items';
 import { useGameStore } from '@/features/game/store/game-store';
 import type { Flikkable, PlaceKind } from '@/features/game/types/game';
@@ -25,6 +26,7 @@ export function usePlaceScreen() {
   const [openID, setOpenID] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [taps, setTaps] = useState<Record<string, number>>({});
 
   const gardenIDs = new Set(profile?.garden_ids ?? []);
   const atHome = mine.filter((f) => f.status === 'home');
@@ -65,10 +67,17 @@ export function usePlaceScreen() {
   const treat = (f: Flikkable) => run(() => useGameStore.getState().feed(f.id), `${f.name} loved the treat! 🍪`);
 
   const pet = async (f: Flikkable) => {
+    const count = (taps[f.id] ?? 0) + 1;
+    setTaps((all) => ({ ...all, [f.id]: count }));
+    if (count !== PET_TAPS) return;
     try {
       const { flikkable, boosted } = await gameApi.pet(f.id);
       useGameStore.getState().upsert(flikkable);
-      if (boosted) toast.show({ label: `${f.name} is happier 💖`, variant: 'success' });
+      Presets.System.notificationSuccess();
+      toast.show({
+        label: boosted ? `${f.name} got a heart! 💖` : `${f.name} already got today’s petting heart. Come back tomorrow!`,
+        variant: boosted ? 'success' : 'default',
+      });
     } catch {
       // Petting is a feel-good gesture; a failed happiness boost isn't worth an error.
     }
@@ -96,6 +105,7 @@ export function usePlaceScreen() {
     feed,
     treat,
     pet,
+    taps,
     away,
     selectForFlick,
     play: (f: Flikkable) => {

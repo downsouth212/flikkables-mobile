@@ -67,7 +67,7 @@ export function CharacterCard({
   const cStar = citiesStar(cities);
   const status = f.status === 'landed' ? 'landed' : f.status;
   const canDelete = !!onDelete && f.status === 'home' && !inGarden && !inAirport && f.owner_id === myID;
-  const tooSad = f.happiness < 3;
+  const tooSad = f.happiness < 5;
 
   const body = (
     <View className="gap-3">
@@ -81,7 +81,7 @@ export function CharacterCard({
             onMoveToAirport();
           }}
         >
-          <Button.Label>{tooSad ? 'Character too sad to travel' : '✈ Flikk'}</Button.Label>
+          <Button.Label>{tooSad ? `Needs full hearts to travel (${f.happiness}/5)` : '✈ Move to Airport'}</Button.Label>
         </Button>
       ) : null}
       {inAirport && onMoveToGarden ? (

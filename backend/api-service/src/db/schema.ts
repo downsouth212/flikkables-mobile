@@ -68,6 +68,8 @@ export const profiles = apiSchema.table('profiles', {
   quests: jsonb('quests').$type<Record<string, { progress: number; completed: boolean; seen?: string[] }>>().notNull().default({}),
   last_seen_at: timestamp('last_seen_at', { withTimezone: true }),
   allow_friend_requests: boolean('allow_friend_requests').notNull().default(true),
+  chat_enabled: boolean('chat_enabled').notNull().default(true),
+  chat_muted_ids: jsonb('chat_muted_ids').$type<string[]>().notNull().default([]),
   created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -344,3 +346,35 @@ export const gardenPlants = apiSchema.table(
 );
 
 export type GardenPlantRow = typeof gardenPlants.$inferSelect;
+
+// A player liking another player's card, once per pair.
+export const cardLikes = apiSchema.table(
+  'card_likes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    liker_id: text('liker_id').notNull(),
+    owner_id: text('owner_id').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    pairIdx: uniqueIndex('card_likes_pair_idx').on(t.liker_id, t.owner_id),
+    ownerIdx: index('card_likes_owner_idx').on(t.owner_id),
+  }),
+);
+
+// Direct messages between friends.
+export const chatMessages = apiSchema.table(
+  'chat_messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    from_user_id: text('from_user_id').notNull(),
+    to_user_id: text('to_user_id').notNull(),
+    body: text('body').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    read_at: timestamp('read_at', { withTimezone: true }),
+  },
+  (t) => ({
+    toIdx: index('chat_messages_to_idx').on(t.to_user_id, t.created_at),
+    fromIdx: index('chat_messages_from_idx').on(t.from_user_id, t.created_at),
+  }),
+);

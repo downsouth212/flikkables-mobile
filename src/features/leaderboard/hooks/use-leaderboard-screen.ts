@@ -5,7 +5,7 @@ import { useGameStore } from '@/features/game/store/game-store';
 import type { RankingPeriod, RankingType, Rankings } from '@/features/leaderboard/types/leaderboard';
 import { leaderboardApi } from '@/features/leaderboard/utils/leaderboard-api';
 
-export const RANKING_TYPES = ['flikkrs', 'pikkrs'] as const;
+export const RANKING_TYPES = ['flikkrs', 'pikkrs', 'likes'] as const;
 export const RANKING_PERIODS = ['daily', 'weekly', 'all'] as const;
 
 export function useLeaderboardScreen() {

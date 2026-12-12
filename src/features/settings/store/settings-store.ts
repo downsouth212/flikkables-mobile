@@ -18,6 +18,8 @@ export const useSettingsStore = create<SettingsState>()(
       setDensity: (density) => set({ density }),
       theme: 'dark',
       setTheme: (theme) => set({ theme }),
+      appLock: false,
+      setAppLock: (appLock) => set({ appLock }),
     }),
     {
       name: 'settings',

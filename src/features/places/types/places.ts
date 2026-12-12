@@ -8,6 +8,8 @@ export interface OwnerCard {
   total_km: number;
   rank: number | null;
   players: number;
+  likes: number;
+  liked: boolean;
 }
 
 export interface CityInfo {

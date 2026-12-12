@@ -71,7 +71,7 @@ export function PostcardGallery({ p }: { p: PostcardsState }) {
 
       <GameDialog isOpen={open !== null} onClose={() => setOpen(null)} title={open ? `${open.character_emoji} ${open.character_name}` : ''} scroll>
         {open && open.status === 'succeeded' ? (
-          <AuthImage uri={postcardImageURL(open.id)} className="aspect-[3/4] w-full rounded-xl" />
+          <AuthImage uri={postcardImageURL(open.id)} className="h-72 w-full rounded-xl" />
         ) : null}
         {open && open.status !== 'succeeded' ? <Text className="text-center text-sm text-muted">Still making this postcard…</Text> : null}
         {open ? (
@@ -86,7 +86,7 @@ export function PostcardGallery({ p }: { p: PostcardsState }) {
               <Text className="text-sm text-success">Sent to owner on {day(open.sent_at)}</Text>
             ) : null}
             {!received && !open.sent_to_owner ? (
-              <Text className="text-sm text-muted">💡 This postcard can be sent when you return the Flikkable</Text>
+              <Text className="text-sm text-muted">💡 This postcard will be sent when you return the Flikkable.</Text>
             ) : null}
           </View>
         ) : null}

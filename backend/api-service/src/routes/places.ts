@@ -3,10 +3,11 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 import { flikkables, gardenPlants, profiles } from '../db/schema'
-import { CITIES } from '../game-cities'
+import { findCity, worldCities } from '../game-cities'
 import { KV } from '../platform/kv'
 import { newlyAi } from '../platform/ai'
 import { db, serialize } from './game'
+import { likeInfo } from './social'
 
 export const placeRoutes = new Hono<HonoEnv>()
 placeRoutes.use('/game/owners/*', authMiddleware)
@@ -36,6 +37,7 @@ placeRoutes.get('/game/owners/:id', async (c) => {
   const ranked = totals.filter((t) => Math.round(t.km) > 0).sort((a, b) => b.km - a.km)
   const mine = totals.find((t) => t.owner_id === id)
   const rank = ranked.findIndex((t) => t.owner_id === id)
+  const like = await likeInfo(c, id, c.get('userId'))
   return c.json({
     owner: {
       user_id: id,
@@ -47,6 +49,8 @@ placeRoutes.get('/game/owners/:id', async (c) => {
       total_km: Math.round(mine?.km ?? 0),
       rank: rank >= 0 ? rank + 1 : null,
       players: ranked.length,
+      likes: like.likes,
+      liked: like.liked,
     },
   })
 })
@@ -66,7 +70,7 @@ placeRoutes.get('/game/city', async (c) => {
   if (cached) return c.json({ city: cached })
 
   const cityName = place.split(',')[0]!.trim().toLowerCase()
-  const known = CITIES.find((x) => x.name.toLowerCase() === cityName)
+  const known = findCity(place) ?? worldCities().find((x) => x.name.toLowerCase() === cityName)
   let population = known?.population ?? null
   let attractions: string[] = []
   try {
@@ -142,7 +146,7 @@ placeRoutes.post('/game/garden/plants/:bed/pick', async (c) => {
   return c.json({ stamps_awarded: PICK_STAMPS, stamps: p?.stamps ?? null, flower: row.flower })
 })
 
-// A pet cheers a Flikkable up by one heart, at most once an hour each.
+// Ten taps of petting cheer a Flikkable up by one heart, at most once a day each.
 placeRoutes.post('/game/flikkables/:id/pet', async (c) => {
   const userId = c.get('userId')
   const id = c.req.param('id')
@@ -150,9 +154,9 @@ placeRoutes.post('/game/flikkables/:id/pet', async (c) => {
   const [f] = await d.select().from(flikkables).where(eq(flikkables.id, id))
   if (!f || f.owner_id !== userId) return c.json({ error: 'That Flikkable is gone.' }, 404)
   const kv = new KV(d)
-  const key = `pet:${id}`
+  const key = `pet:${id}:${new Date().toISOString().slice(0, 10)}`
   if (await kv.get<boolean>(key)) return c.json({ flikkable: serialize(f), boosted: false })
-  await kv.set(key, true, { ttlSeconds: 3600 })
+  await kv.set(key, true, { ttlSeconds: 86400 })
   const [updated] = await d.update(flikkables).set({ happiness: Math.min(f.happiness + 1, 5) }).where(eq(flikkables.id, id)).returning()
   return c.json({ flikkable: serialize(updated ?? f), boosted: true })
 })

@@ -67,6 +67,12 @@
           "photosPermission": "Flikkables lets you pick a photo from your library to make a selfie postcard.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Flikkables uses Face ID to unlock the app when you turn on App lock."
+        }
       ]
     ],
     "experiments": {

@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Segmented } from '@/components/segmented';
 import { cn } from '@/lib/cn';
+import { friendsApi } from '@/features/friends/utils/friends-api';
 import { GameDialog } from '@/features/game/components/game-dialog';
 import { useGameStore } from '@/features/game/store/game-store';
 import type { Player } from '@/features/game/types/game';
@@ -46,7 +47,15 @@ function PlayerPicker({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Player[]>([]);
   const [searching, setSearching] = useState(false);
+  const [friends, setFriends] = useState<Player[]>([]);
   const q = query.trim();
+
+  useEffect(() => {
+    friendsApi
+      .list()
+      .then((r) => setFriends(r.friends.map((f) => ({ user_id: f.user_id, display_name: f.display_name, home_name: f.home_name }))))
+      .catch(() => setFriends([]));
+  }, []);
 
   useEffect(() => {
     if (q.length < 2 || player) {
@@ -90,16 +99,32 @@ function PlayerPicker({
           </Button>
         </View>
       ) : (
-        <TextField>
+        <View className="gap-2">
+          {friends.length > 0 ? (
+            <View className="gap-1">
+              <Text className="text-xs text-muted">Your friends</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {friends.map((f) => (
+                  <Pressable key={f.user_id} onPress={() => onPick(f)} accessibilityLabel={`Trade with ${f.display_name}`}>
+                    <View className="rounded-full border border-accent bg-accent/10 px-3 py-1.5">
+                      <Text className="text-sm font-medium text-foreground">{f.display_name}</Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : null}
+          <TextField>
           <Input
             className="leading-none"
             value={query}
             onChangeText={setQuery}
-            placeholder="Search by display name..."
+            placeholder="Or search any player..."
             autoCapitalize="none"
             autoCorrect={false}
           />
         </TextField>
+        </View>
       )}
       {searching ? <Spinner /> : null}
       {!player && !searching && q.length >= 2 && results.length === 0 ? (
@@ -229,7 +254,7 @@ export function NewTradeDialog({
 
       {mode === 'stamps' ? (
         <View className="gap-2">
-          <Text className="text-sm font-semibold text-foreground">Stamps Required</Text>
+          <Text className="text-sm font-semibold text-foreground">Stamps They Pay You</Text>
           <TextField>
             <Input
               className="leading-none"

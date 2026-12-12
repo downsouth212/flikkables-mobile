@@ -2,6 +2,19 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { Platform } from "react-native";
 import * as Linking from "expo-linking";
 import { authClient, clearAuthTokens } from "@/lib/auth";
+import { storage } from "@/lib/storage";
+
+// The last signed-in player, so a slow or missing connection at launch never signs them out.
+const LAST_USER_KEY = "auth:last-user";
+
+function cachedUser(): User | null {
+  try {
+    const raw = storage.getString(LAST_USER_KEY);
+    return raw ? (JSON.parse(raw) as User) : null;
+  } catch {
+    return null;
+  }
+}
 
 interface User {
   id: string;
@@ -51,14 +64,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // api-service's JWKS verifier rejects it.
       const session = await authClient.getSession();
       if (session?.data?.user) {
+        storage.set(LAST_USER_KEY, JSON.stringify(session.data.user));
         setUser(session.data.user as User);
-      } else {
-        setUser(null);
-        await clearAuthTokens();
+        return;
       }
+      if (session?.error && !session.error.status) {
+        setUser((u) => u ?? cachedUser());
+        return;
+      }
+      storage.remove(LAST_USER_KEY);
+      setUser(null);
+      await clearAuthTokens();
     } catch (error) {
       console.error("Failed to fetch user:", error);
-      setUser(null);
+      setUser((u) => u ?? cachedUser());
     } finally {
       setLoading(false);
     }
@@ -96,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Sign out failed (API):", error);
     } finally {
+      storage.remove(LAST_USER_KEY);
       setUser(null);
       await clearAuthTokens();
     }

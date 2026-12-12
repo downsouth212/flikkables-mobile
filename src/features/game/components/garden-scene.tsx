@@ -16,12 +16,14 @@ const FOUNTAIN = { left: 44, top: 14, width: 16, height: 12 };
 export function GardenScene({
   characters,
   items,
+  taps,
   onPet,
   onFeed,
   onDetails,
 }: {
   characters: Flikkable[];
   items: SceneItem[];
+  taps: Record<string, number>;
   onPet: (f: Flikkable) => void;
   onFeed: (f: Flikkable) => void;
   onDetails: (f: Flikkable) => void;
@@ -76,7 +78,7 @@ export function GardenScene({
               />
             ))}
             {characters.map((f, i) => (
-              <GardenWanderer key={f.id} f={f} size={size} night={night} index={i} registry={registry} onPet={onPet} onDetails={onDetails} />
+              <GardenWanderer key={f.id} f={f} size={size} night={night} index={i} registry={registry} taps={taps[f.id] ?? 0} onPet={onPet} onDetails={onDetails} />
             ))}
             {night
               ? [0, 1, 2, 3, 4, 5, 6].map((i) => <Firefly key={i} size={size} seed={i} />)
@@ -87,11 +89,11 @@ export function GardenScene({
       </SceneBackdrop>
       <Text className="text-center text-sm text-muted">
         {night
-          ? '🌙 Night in your garden: your Flikkables are asleep. Tap to pet, drag the 🍪 to feed.'
-          : 'Tap to pet · hold for details · drag the 🍪 to feed · tap a bed to plant'}
+          ? '🌙 Night in your garden: your Flikkables are asleep. Tap 10× to pet, drag the 🍪 to feed.'
+          : 'Tap 10× for a heart · hold for details · drag the 🍪 to feed · tap a bed to plant'}
       </Text>
       {characters.length === 0 ? (
-        <Text className="text-center text-sm text-muted">No Flikkables relaxing here yet. Move some in from the Airport.</Text>
+        <Text className="text-center text-sm text-muted">No Flikkables relaxing here yet. Create some or bring back from the Airport.</Text>
       ) : null}
     </View>
   );

@@ -28,7 +28,7 @@ export function LeaderboardRow({ player, type, isMe }: { player: RankedPlayer; t
       </View>
       <View className="items-end">
         <Text className="text-lg font-bold text-accent">{player.value.toLocaleString()}</Text>
-        <Text className="text-xs text-muted">{type === 'flikkrs' ? 'km' : 'pikks'}</Text>
+        <Text className="text-xs text-muted">{type === 'flikkrs' ? 'km' : type === 'pikkrs' ? 'pikks' : 'likes'}</Text>
       </View>
     </Card>
   );

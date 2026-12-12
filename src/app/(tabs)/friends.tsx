@@ -1,3 +1,4 @@
+import { type Href, useRouter } from 'expo-router';
 import { Button, Switch } from 'heroui-native';
 import { ScrollView, Text, View } from 'react-native';
 
@@ -20,6 +21,7 @@ function EmptyLine({ text }: { text: string }) {
 
 export default function FriendsScreen() {
   const s = useFriendsScreen();
+  const router = useRouter();
 
   const openAdd = () => {
     pressHaptic();
@@ -66,6 +68,8 @@ export default function FriendsScreen() {
                 friend={f}
                 type="accepted"
                 busy={s.busyID === f.id || s.busyID === f.user_id}
+                unread={s.chat.unread[f.user_id] ?? 0}
+                onChat={s.chat.enabled ? () => router.push(`/chat/${f.user_id}` as Href) : undefined}
                 onReject={() =>
                   confirmDelete({
                     title: 'Remove Friend',
@@ -110,6 +114,21 @@ export default function FriendsScreen() {
                 ))}
               </View>
             ) : null}
+
+            <Card>
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-base text-foreground">Friend chat</Text>
+                  <Text className="text-xs text-muted">Turn off to stop all messages. You can also turn chat off for one friend inside their chat.</Text>
+                </View>
+                <Switch
+                  isSelected={s.chat.enabled}
+                  isDisabled={s.busyID === 'chat'}
+                  onSelectedChange={(on) => void s.setChatEnabled(on)}
+                  accessibilityLabel="Friend chat"
+                />
+              </View>
+            </Card>
 
             <Card>
               <View className="flex-row items-center justify-between gap-3">

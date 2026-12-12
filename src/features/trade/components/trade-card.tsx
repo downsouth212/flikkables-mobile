@@ -69,7 +69,9 @@ export function TradeCard({
         </Text>
         {amount !== null ? (
           <View className="rounded-full bg-gold/15 px-2.5 py-1">
-            <Text className="text-xs font-semibold text-gold">Stamp Trade ({amount} needed)</Text>
+            <Text className="text-xs font-semibold text-gold">
+              {incoming ? `You pay ${amount} stamps` : `You get ${amount} stamps`}
+            </Text>
           </View>
         ) : null}
       </View>

@@ -3,6 +3,8 @@ import { useToast } from 'heroui-native';
 import { useCallback, useState } from 'react';
 import { Presets } from 'react-native-pulsar';
 
+import type { ChatSummary } from '@/features/chat/types/chat';
+import { chatApi } from '@/features/chat/utils/chat-api';
 import type { FriendRequestStatus, FriendsList } from '@/features/friends/types/friends';
 import { friendsApi } from '@/features/friends/utils/friends-api';
 
@@ -17,12 +19,19 @@ export function useFriendsScreen() {
   const [tab, setTab] = useState<FriendTab>('friends');
   const [busyID, setBusyID] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [chat, setChat] = useState<ChatSummary>({ enabled: true, muted_ids: [], unread: {} });
 
   const load = () =>
-    friendsApi
-      .list()
-      .then(setData)
-      .catch(() => undefined);
+    Promise.all([
+      friendsApi
+        .list()
+        .then(setData)
+        .catch(() => undefined),
+      chatApi
+        .summary()
+        .then(setChat)
+        .catch(() => undefined),
+    ]);
 
   useFocusEffect(
     useCallback(() => {
@@ -64,8 +73,16 @@ export function useFriendsScreen() {
     if (!ok) setData((d) => ({ ...d, allow_friend_requests: !allow }));
   };
 
+  const setChatEnabled = async (enabled: boolean) => {
+    setChat((c) => ({ ...c, enabled }));
+    const ok = await run('chat', () => chatApi.setEnabled(enabled));
+    if (!ok) setChat((c) => ({ ...c, enabled: !enabled }));
+  };
+
   return {
     ...data,
+    chat,
+    setChatEnabled,
     tab,
     setTab,
     busyID,

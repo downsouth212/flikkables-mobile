@@ -20,8 +20,8 @@ export const adminApi = {
   dummy: (body: { email: string; password: string; name: string }) =>
     apiPost<{ ok: boolean; user_id: string }>('/admin/dummy', body),
   templates: () => apiGet<{ templates: CharacterTemplate[] }>('/admin/templates'),
-  generateTemplates: (style: string, count: number) =>
-    apiPost<{ templates: CharacterTemplate[] }>('/admin/templates/generate', { style, count }),
+  generateTemplates: (style: string, count: number, rarity?: string) =>
+    apiPost<{ templates: CharacterTemplate[] }>('/admin/templates/generate', { style, count, rarity }),
   updateTemplate: (id: string, body: Partial<Pick<CharacterTemplate, 'is_published' | 'is_locked' | 'stamp_cost' | 'name'>>) =>
     apiPatch<{ template: CharacterTemplate }>(`/admin/templates/${id}`, body),
   removeTemplate: (id: string) => apiDelete<{ ok: boolean }>(`/admin/templates/${id}`),

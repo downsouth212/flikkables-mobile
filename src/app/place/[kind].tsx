@@ -57,7 +57,7 @@ export default function PlaceScreen() {
         ) : null}
 
         {garden ? (
-          <GardenScene characters={s.characters} items={s.placed} onPet={s.pet} onFeed={s.treat} onDetails={(f) => s.setOpenID(f.id)} />
+          <GardenScene characters={s.characters} items={s.placed} taps={s.taps} onPet={s.pet} onFeed={s.treat} onDetails={(f) => s.setOpenID(f.id)} />
         ) : (
           <>
             <DeparturesBoard away={s.away} />

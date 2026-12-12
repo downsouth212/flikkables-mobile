@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
+import { Pressable } from '@/components/pressable';
 import { Fonts } from '@/constants/theme';
+import { GameDialog } from '@/features/game/components/game-dialog';
 import type { Flikkable } from '@/features/game/types/game';
 import { cityOf, timeUntil } from '@/features/game/utils/geo';
 import { durations, easings } from '@/lib/motion';
@@ -39,8 +41,22 @@ function statusOf(f: Flikkable) {
   return eta ? `Home in ${eta}` : 'Landed';
 }
 
-/** The terminal's split-flap departures board: every Flikkable out in the world, where it is now. */
+const SHOWN = 3;
+
+function FlightRow({ f, delay }: { f: Flikkable; delay: number }) {
+  return (
+    <View className="flex-row gap-2">
+      <FlapCell className="flex-1" text={`${f.emoji} ${f.name}`} delay={delay} />
+      <FlapCell className="flex-1" text={cityOf(f.current_place) || f.current_place} delay={delay + durations.flap} />
+      <FlapCell className="flex-1" text={statusOf(f)} delay={delay + durations.flap * 2} />
+    </View>
+  );
+}
+
+/** The terminal's split-flap departures board: the first few Flikkables out in the world, the rest in a popup so the lounge stays in view. */
 export function DeparturesBoard({ away }: { away: Flikkable[] }) {
+  const [all, setAll] = useState(false);
+  const more = away.length - SHOWN;
   return (
     <View className="gap-2 rounded-2xl border border-border bg-board p-3">
       <View className="flex-row items-center justify-between">
@@ -63,14 +79,24 @@ export function DeparturesBoard({ away }: { away: Flikkable[] }) {
           NO FLIGHTS. DRAG A FLIKKABLE TO THE GATE.
         </Text>
       ) : (
-        away.slice(0, 8).map((f, i) => (
-          <View key={f.id} className="flex-row gap-2">
-            <FlapCell className="flex-1" text={`${f.emoji} ${f.name}`} delay={i * durations.flap * 2} />
-            <FlapCell className="flex-1" text={cityOf(f.current_place) || f.current_place} delay={i * durations.flap * 2 + durations.flap} />
-            <FlapCell className="flex-1" text={statusOf(f)} delay={i * durations.flap * 2 + durations.flap * 2} />
-          </View>
-        ))
+        away.slice(0, SHOWN).map((f, i) => <FlightRow key={f.id} f={f} delay={i * durations.flap * 2} />)
       )}
+      {more > 0 ? (
+        <Pressable onPress={() => setAll(true)} accessibilityLabel={`See all ${away.length} flights`}>
+          <View className="items-center rounded bg-shade/60 py-2">
+            <Text className="text-xs font-bold tracking-widest text-board-ink" style={{ fontFamily: Fonts?.mono }}>
+              {`SEE ALL ${away.length} FLIGHTS ›`}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
+      <GameDialog isOpen={all} onClose={() => setAll(false)} title={`In flight (${away.length})`} scroll>
+        <View className="gap-2 rounded-2xl bg-board p-3">
+          {away.map((f) => (
+            <FlightRow key={f.id} f={f} delay={0} />
+          ))}
+        </View>
+      </GameDialog>
     </View>
   );
 }

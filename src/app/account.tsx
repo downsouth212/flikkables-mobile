@@ -1,3 +1,4 @@
+import { Switch } from 'heroui-native';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -20,6 +21,17 @@ export default function AccountScreen() {
           <Text className="text-xl font-bold text-foreground">{s.profile?.display_name}</Text>
           <Text className="text-sm text-muted">{s.email}</Text>
           <Text className="text-sm text-muted">Home · {s.profile?.home_name}</Text>
+        </View>
+      </Card>
+      <Card>
+        <View className="flex-row items-center gap-3">
+          <View className="flex-1 gap-0.5">
+            <Text className="text-base text-foreground">App lock</Text>
+            <Text className="text-xs text-muted">
+              You stay signed in. With App lock on, Face ID, your fingerprint or your phone passcode opens Flikkables.
+            </Text>
+          </View>
+          <Switch isSelected={s.appLock} onSelectedChange={(on) => void s.setAppLock(on)} accessibilityLabel="App lock" />
         </View>
       </Card>
       <Card list>

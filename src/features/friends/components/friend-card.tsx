@@ -13,6 +13,8 @@ export function FriendCard({
   onAccept,
   onReject,
   onBlock,
+  onChat,
+  unread = 0,
 }: {
   friend: FriendRow;
   type: 'accepted' | 'pending' | 'sent';
@@ -20,6 +22,8 @@ export function FriendCard({
   onAccept?: () => void;
   onReject: () => void;
   onBlock?: () => void;
+  onChat?: () => void;
+  unread?: number;
 }) {
   const muted = useThemeColor('muted');
   const danger = useThemeColor('danger');
@@ -43,9 +47,23 @@ export function FriendCard({
         </View>
         {type === 'accepted' ? (
           <View className="flex-row items-center gap-1">
-            <View className="rounded-full bg-success/15 px-2 py-1">
-              <Text className="text-xs font-medium text-success">Friends</Text>
-            </View>
+            {onChat ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                accessibilityLabel={`Chat with ${friend.display_name}${unread > 0 ? `, ${unread} unread` : ''}`}
+                onPress={() => {
+                  pressHaptic();
+                  onChat();
+                }}
+              >
+                <Button.Label>{unread > 0 ? `💬 ${unread}` : '💬 Chat'}</Button.Label>
+              </Button>
+            ) : (
+              <View className="rounded-full bg-success/15 px-2 py-1">
+                <Text className="text-xs font-medium text-success">Friends</Text>
+              </View>
+            )}
             <Button
               size="sm"
               variant="ghost"

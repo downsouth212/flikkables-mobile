@@ -23,7 +23,7 @@ export function useExploreScreen() {
   const lastLanding = useGameStore((s) => (s.lastLanding?.origin === 'explore' ? s.lastLanding : null));
   const clearLanding = useGameStore((s) => s.clearLanding);
   const postcards = usePostcards();
-  const [tab, setTab] = useState<(typeof EXPLORE_TABS)[number]>('nearby');
+  const [tab, setTabState] = useState<(typeof EXPLORE_TABS)[number]>('nearby');
   const [fix, setFix] = useState<Fix | null>(null);
   const [place, setPlace] = useState('');
   const [result, setResult] = useState<NearbyResult | null>(null);
@@ -39,6 +39,11 @@ export function useExploreScreen() {
   const [returning, setReturning] = useState<Flikkable | null>(null);
   const [roamer, setRoamer] = useState<RoamingPin | null>(null);
   const [ownerView, setOwnerView] = useState(false);
+
+  const setTab = (next: (typeof EXPLORE_TABS)[number]) => {
+    setNotice(null);
+    setTabState(next);
+  };
 
   const scan = async () => {
     setScanning(true);
@@ -59,6 +64,7 @@ export function useExploreScreen() {
     useCallback(() => {
       void scan();
       void postcards.load();
+      return () => setNotice(null);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []),
   );

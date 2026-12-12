@@ -32,3 +32,23 @@ export const CITIES: City[] = [
     { name: "Kolkata", country: "India", lat: 22.5726, lng: 88.3639, population: 14000000 },
     { name: "Buenos Aires", country: "Argentina", lat: -34.6037, lng: -58.3816, population: 9500000 },
   ];
+
+import { CITY_DATA, COUNTRY_NAMES } from './world-cities-data'
+
+let world: City[] | null = null
+
+// Every city and town over 15,000 people, parsed once per worker.
+export function worldCities(): City[] {
+  if (world) return world
+  world = CITY_DATA.split('\n').map((line) => {
+    const [name, cc, lat, lng, pop] = line.split('|')
+    return { name: name!, country: COUNTRY_NAMES[cc!] ?? cc!, lat: Number(lat), lng: Number(lng), population: Number(pop) }
+  })
+  return world
+}
+
+export function findCity(place: string): City | undefined {
+  const key = place.trim().toLowerCase()
+  const match = (c: City) => `${c.name}, ${c.country}`.toLowerCase() === key
+  return CITIES.find(match) ?? worldCities().find(match)
+}

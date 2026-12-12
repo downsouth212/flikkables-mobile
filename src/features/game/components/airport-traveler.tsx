@@ -12,6 +12,7 @@ import Animated, {
 import { Presets } from 'react-native-pulsar';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { HeartMeter } from '@/features/game/components/heart-meter';
 import { FlikkableFace } from '@/features/game/components/flikkable-face';
 import type { Flikkable } from '@/features/game/types/game';
 import { depthScale } from '@/features/game/utils/scene-depth';
@@ -163,6 +164,7 @@ export function AirportTraveler({
             <Text className="text-xs font-semibold text-white" numberOfLines={1}>
               {f.name}
             </Text>
+            <HeartMeter value={f.happiness} />
           </View>
         </View>
       </GestureDetector>

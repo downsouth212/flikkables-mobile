@@ -7,6 +7,8 @@ import { confirmDelete } from '@/lib/confirm';
 import { useGameStore } from '@/features/game/store/game-store';
 import { useSettingsStore } from '@/features/settings/store/settings-store';
 import { gameApi } from '@/features/game/utils/game-api';
+import { useLockStore } from '@/features/lock/store/lock-store';
+import { canLockDevice, unlockWithDevice } from '@/features/lock/utils/unlock';
 
 export function useAccountScreen() {
   const router = useRouter();
@@ -15,6 +17,24 @@ export function useAccountScreen() {
   const role = useGameStore((s) => s.role);
   const setTheme = useSettingsStore((s) => s.setTheme);
   const [error, setError] = useState<string | null>(null);
+  const appLock = useSettingsStore((s) => s.appLock);
+  const setAppLockSetting = useSettingsStore((s) => s.setAppLock);
+  const setLocked = useLockStore((s) => s.setLocked);
+
+  const setAppLock = async (on: boolean) => {
+    setError(null);
+    if (!on) {
+      setAppLockSetting(false);
+      return;
+    }
+    if (!(await canLockDevice())) {
+      setError('Set up Face ID, a fingerprint or a passcode on your phone first.');
+      return;
+    }
+    if (!(await unlockWithDevice('Turn on App lock'))) return;
+    setLocked(false);
+    setAppLockSetting(true);
+  };
 
   const deleteAccount = () =>
     confirmDelete({
@@ -38,6 +58,8 @@ export function useAccountScreen() {
     profile,
     role,
     error,
+    appLock,
+    setAppLock,
     setTheme,
     signOut: () => void signOut(),
     deleteAccount,

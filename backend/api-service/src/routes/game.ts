@@ -3,8 +3,8 @@ import { and, desc, eq, gt, gte, ilike, inArray, ne, or, sql } from 'drizzle-orm
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 import { createDb } from '../db/client'
-import { blockedUsers, characterTemplates, flikkables, friendships, journeys, postcards, profiles, templateUnlocks, tradeOffers, trophies, userItems, type CharacterTemplateRow, type FlikkableRow, type ProfileRow } from '../db/schema'
-import { CITIES, type City } from '../game-cities'
+import { blockedUsers, cardLikes, characterTemplates, flikkables, friendships, journeys, postcards, profiles, templateUnlocks, tradeOffers, trophies, userItems, type CharacterTemplateRow, type FlikkableRow, type ProfileRow } from '../db/schema'
+import { findCity, worldCities, type City } from '../game-cities'
 import { adminRole, loadSettings } from '../game-admin'
 import { notify } from './notifications'
 import { catchUpMood, continentFor, dayKey, isCapital, levelFor, MILESTONES, progressQuest, type NewTrophy, type QuestState } from '../game-rules'
@@ -53,15 +53,22 @@ export function offset(lat: number, lng: number, km: number) {
   return { lat: Math.max(-85, Math.min(85, nLat)), lng: ((nLng + 540) % 360) - 180 }
 }
 
-// Population-weighted, as the web's flick picked its city.
+// Any city or town worldwide. Weighted by the square root of population, so big cities
+// come up a little more often without crowding out the small towns.
 function pickCity(excludeName?: string): City {
-  const pool = CITIES.filter((city) => `${city.name}, ${city.country}` !== excludeName)
-  let roll = Math.random() * pool.reduce((sum, city) => sum + city.population, 0)
-  for (const city of pool) {
-    roll -= city.population
-    if (roll <= 0) return city
+  const pool = worldCities()
+  for (let tries = 0; tries < 5; tries++) {
+    const total = pool.reduce((sum, city) => sum + Math.sqrt(city.population), 0)
+    let roll = Math.random() * total
+    for (const city of pool) {
+      roll -= Math.sqrt(city.population)
+      if (roll <= 0) {
+        if (`${city.name}, ${city.country}` !== excludeName) return city
+        break
+      }
+    }
   }
-  return pool[pool.length - 1]!
+  return pool[Math.floor(Math.random() * pool.length)]!
 }
 
 // The web rolled each rarity at 20%.
@@ -306,8 +313,8 @@ gameRoutes.post('/game/garden', async (c) => {
   let garden = profile.garden_ids
   if (body.to === 'garden') garden = [...new Set([...garden, ...rows.map((r) => r.id)])]
   if (body.to === 'airport') {
-    const ready = rows.filter((r) => r.happiness >= 3).map((r) => r.id)
-    if (ready.length === 0 && rows.length > 0) return c.json({ error: 'Character too sad to travel' }, 400)
+    const ready = rows.filter((r) => r.happiness >= 5).map((r) => r.id)
+    if (ready.length === 0 && rows.length > 0) return c.json({ error: 'Needs full hearts (5/5) before heading to the Airport.' }, 400)
     garden = garden.filter((id) => !ready.includes(id))
   }
   const [updated] = await db(c).update(profiles).set({ garden_ids: garden }).where(eq(profiles.user_id, userId)).returning()
@@ -372,8 +379,13 @@ gameRoutes.post('/game/flikkables/:id/flick', async (c) => {
   let city = pickCity(f.current_place)
   let place = `${city.name}, ${city.country}`
   let spot = offset(city.lat, city.lng, Math.random() * 50)
+  // Only admins may aim a flikk; everyone else's goes somewhere random.
+  if ((body.city || body.target_user_id) && !(await adminRole(c))) {
+    body.city = undefined
+    body.target_user_id = undefined
+  }
   if (body.city) {
-    const chosen = CITIES.find((x) => `${x.name}, ${x.country}` === body.city)
+    const chosen = findCity(body.city)
     if (chosen) {
       city = chosen
       place = body.city
@@ -582,14 +594,26 @@ gameRoutes.get('/game/leaderboard', async (c) => {
 
 gameRoutes.get('/game/rankings', async (c) => {
   const userId = c.get('userId')
+  if (c.req.query('type') === 'likes') {
+    const liked = await db(c)
+      .select({ user_id: cardLikes.owner_id, display_name: profiles.display_name, value: sql<number>`count(*)::int` })
+      .from(cardLikes)
+      .innerJoin(profiles, eq(profiles.user_id, cardLikes.owner_id))
+      .groupBy(cardLikes.owner_id, profiles.display_name)
+    const top = liked
+      .sort((a, b) => b.value - a.value || a.display_name.localeCompare(b.display_name))
+      .map((r, i) => ({ rank: i + 1, user_id: r.user_id, display_name: r.display_name, value: r.value, count: null }))
+    const me = top.find((r) => r.user_id === userId)
+    return c.json({ leaders: top.slice(0, 20), me: me ? { rank: me.rank, value: me.value, count: null } : null })
+  }
   const type = c.req.query('type') === 'pikkrs' ? 'pikkrs' : 'flikkrs'
   const periodParam = c.req.query('period')
   const period = periodParam === 'daily' || periodParam === 'weekly' ? periodParam : 'all'
   const startOfDay = new Date(`${dayKey()}T00:00:00Z`)
   const startOfWeek = new Date(startOfDay.getTime() - ((startOfDay.getUTCDay() + 6) % 7) * 86400_000)
   const conditions = [eq(journeys.event, type === 'flikkrs' ? 'flicked' : 'picked_up')]
-  if (type === 'flikkrs' && period === 'daily') conditions.push(gte(journeys.created_at, startOfDay))
-  if (type === 'flikkrs' && period === 'weekly') conditions.push(gte(journeys.created_at, startOfWeek))
+  if (period === 'daily') conditions.push(gte(journeys.created_at, startOfDay))
+  if (period === 'weekly') conditions.push(gte(journeys.created_at, startOfWeek))
   const value =
     type === 'flikkrs' ? sql<number>`round(coalesce(sum(${journeys.distance_km}), 0))::int` : sql<number>`count(*)::int`
   // Flikkrs rank by the km travelled by every Flikkable they own, whoever flicked it.

@@ -1,6 +1,6 @@
 import { Button } from 'heroui-native';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { cn } from '@/lib/cn';
@@ -22,7 +22,7 @@ const RARITIES: (Rarity | 'all')[] = ['all', 'common', 'uncommon', 'rare', 'epic
 
 function Chips<T extends string>({ values, value, label, onChange }: { values: T[]; value: T; label: (v: T) => string; onChange: (v: T) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+    <View className="flex-row flex-wrap gap-2">
       {values.map((v) => (
         <Pressable key={v} onPress={() => onChange(v)} accessibilityLabel={label(v)}>
           <View className={cn('rounded-full border px-3 py-1.5', v === value ? 'border-accent bg-accent' : 'border-border bg-surface')}>
@@ -30,7 +30,7 @@ function Chips<T extends string>({ values, value, label, onChange }: { values: T
           </View>
         </Pressable>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -58,7 +58,7 @@ export function AwayFilterBar({ filter, onChange }: { filter: AwayFilter; onChan
         </Button>
       ) : null}
 
-      <GameDialog isOpen={open} onClose={() => setOpen(false)} title="Sort & Filter">
+      <GameDialog isOpen={open} onClose={() => setOpen(false)} title="Sort & Filter" scroll>
         <View className="gap-2">
           <Text className="text-xs font-semibold text-muted">Sort by</Text>
           <Chips values={Object.keys(SORT_LABEL) as SortKey[]} value={filter.sort} label={(v) => SORT_LABEL[v]} onChange={(sort) => set({ sort })} />

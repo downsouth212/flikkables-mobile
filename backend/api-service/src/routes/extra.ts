@@ -4,8 +4,9 @@ import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 import { admins, characterTemplates, flikkables, postcards, profiles, templateUnlocks, type CharacterTemplateRow, type PostcardRow } from '../db/schema'
 import { adminRole } from '../game-admin'
-import { aiMedia, newlyAi, NewlyAiError } from '../platform/ai'
+import { newlyAi, NewlyAiError } from '../platform/ai'
 import { NewlyEmailError, sendEmail } from '../platform/email'
+import { Storage } from '../platform/storage'
 import { db } from './game'
 
 const AUTH_URL = 'https://auth-607304eb-c9a0-43e5-81da-53dd783f24f7-dev.api.newlyapp.com'
@@ -25,11 +26,60 @@ function settle(status: string) {
   return status === 'cancelled' ? 'failed' : status
 }
 
+const GEMINI_JOB = 'gemini'
+const GEMINI_MODEL = 'gemini-nano-banana-3'
+const GEMINI_TIMEOUT_MS = 3 * 60_000
+
+function postcardKey(id: string) {
+  return `postcards/${id}.jpg`
+}
+
+function toBase64(buf: ArrayBuffer) {
+  const bytes = new Uint8Array(buf)
+  let out = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(out)
+}
+
+interface GeminiStep {
+  type?: string
+  content?: { type?: string; data?: string; mime_type?: string }[]
+}
+
+// One image edit through Google's Gemini API (Nano Banana) at 1K, billed to the owner's own key.
+async function geminiPostcard(key: string, prompt: string, photo: File) {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' },
+    body: JSON.stringify({
+      model: GEMINI_MODEL,
+      input: [
+        { type: 'text', text: prompt },
+        { type: 'image', mime_type: photo.type || 'image/jpeg', data: toBase64(await photo.arrayBuffer()) },
+      ],
+      response_format: { type: 'image', mime_type: 'image/jpeg', aspect_ratio: '3:4', image_size: '1K' },
+    }),
+  })
+  const data = (await res.json().catch(() => ({}))) as { steps?: GeminiStep[]; error?: { message?: string } }
+  if (!res.ok) throw new Error(data.error?.message?.slice(0, 200) ?? `Image service error ${res.status}`)
+  for (const step of data.steps ?? []) {
+    if (step.type !== 'model_output') continue
+    const image = step.content?.find((part) => part.type === 'image' && part.data)
+    if (image?.data) return { mime: image.mime_type ?? 'image/jpeg', bytes: Uint8Array.from(atob(image.data), (ch) => ch.charCodeAt(0)) }
+  }
+  throw new Error('This photo couldn’t be turned into a postcard.')
+}
+
 async function refreshPostcards(c: Ctx, rows: PostcardRow[]) {
   const d = db(c)
   return Promise.all(
     rows.map(async (row) => {
       if (row.status === 'succeeded' || row.status === 'failed') return row
+      if (row.job_id === GEMINI_JOB) {
+        if (Date.now() - row.created_at.getTime() < GEMINI_TIMEOUT_MS) return row
+        const [updated] = await d.update(postcards).set({ status: 'failed', error: 'The postcard took too long. Try again.' }).where(eq(postcards.id, row.id)).returning()
+        return updated ?? row
+      }
       try {
         const job = await newlyAi(c.env, row.user_id).get(row.job_id)
         const error = job.error === 'safety_flagged' ? 'This photo couldn’t be turned into a postcard.' : job.error
@@ -113,32 +163,35 @@ extraRoutes.post('/game/postcards', async (c) => {
   if (!f) return c.json({ error: 'That Flikkable is gone.' }, 404)
   const [me] = await d.select().from(profiles).where(eq(profiles.user_id, userId))
   const prompt = `Transform every person's face in this photo into a Disney/Pixar 3D animated CGI style, with big expressive eyes and soft smooth skin. Keep all hair, clothing, bodies and the background exactly as they are, photorealistic. Add a travel postcard decorative border on the left. Stamp "${location}" at the bottom. Add a small "${f.emoji}" sticker in the top corner.`
-  try {
-    const ref = await aiMedia(photo)
-    const job = await newlyAi(c.env, userId).generate(
-      { model: 'image', prompt, media: [ref], width: 768, height: 1024 },
-      `selfie-${f.id.slice(0, 8)}-${Date.now()}`,
-    )
-    const [card] = await d
-      .insert(postcards)
-      .values({
-        flikkable_id: f.id,
-        user_id: userId,
-        user_name: me?.display_name ?? 'A player',
-        owner_id: f.owner_id,
-        character_name: f.name,
-        character_emoji: f.emoji,
-        place: location,
-        job_id: job.id,
-        status: job.status,
-      })
-      .returning()
-    return c.json({ postcard: card })
-  } catch (err) {
-    if (err instanceof NewlyAiError) return c.json({ error: 'Postcards are unavailable right now. Try again in a bit.' }, 503)
-    if (err instanceof Error) return c.json({ error: err.message }, 400)
-    throw err
-  }
+  const key = c.env.GEMINI_API_KEY
+  if (!key) return c.json({ error: 'Postcards are unavailable right now. Try again in a bit.' }, 503)
+  const [card] = await d
+    .insert(postcards)
+    .values({
+      flikkable_id: f.id,
+      user_id: userId,
+      user_name: me?.display_name ?? 'A player',
+      owner_id: f.owner_id,
+      character_name: f.name,
+      character_emoji: f.emoji,
+      place: location,
+      job_id: GEMINI_JOB,
+      status: 'running',
+    })
+    .returning()
+  if (!card) return c.json({ error: 'Couldn’t start that postcard.' }, 500)
+  const work = (async () => {
+    try {
+      const image = await geminiPostcard(key, prompt, photo)
+      await new Storage(c.env).put('storage', postcardKey(card.id), image.bytes, { httpMetadata: { contentType: image.mime } })
+      await d.update(postcards).set({ status: 'succeeded', error: null }).where(eq(postcards.id, card.id))
+    } catch (err) {
+      const message = err instanceof Error ? err.message.slice(0, 200) : 'Image generation failed.'
+      await d.update(postcards).set({ status: 'failed', error: message }).where(eq(postcards.id, card.id))
+    }
+  })()
+  c.executionCtx.waitUntil(work)
+  return c.json({ postcard: card })
 })
 
 extraRoutes.get('/game/postcards', async (c) => {
@@ -167,6 +220,13 @@ extraRoutes.get('/game/postcards/:id', async (c) => {
 extraRoutes.get('/game/postcards/:id/image', async (c) => {
   const [row] = await db(c).select().from(postcards).where(eq(postcards.id, c.req.param('id')))
   if (!row || row.status !== 'succeeded') return c.json({ error: 'Not ready.' }, 404)
+  if (row.job_id === GEMINI_JOB) {
+    const obj = await new Storage(c.env).get('storage', postcardKey(row.id))
+    if (!obj) return c.json({ error: 'Not ready.' }, 404)
+    return new Response(obj.body as unknown as ReadableStream, {
+      headers: { 'Content-Type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'Cache-Control': 'private, max-age=86400' },
+    })
+  }
   const res = await newlyAi(c.env, row.user_id).output(row.job_id)
   return new Response(res.body, {
     headers: { 'Content-Type': res.headers.get('Content-Type') ?? 'image/png', 'Cache-Control': 'private, max-age=86400' },
@@ -237,41 +297,65 @@ extraRoutes.get('/admin/templates', async (c) => {
 
 extraRoutes.post('/admin/templates/generate', async (c) => {
   if (!(await requireAdmin(c))) return c.json({ error: 'Admins only.' }, 403)
-  const body = await c.req.json<{ style?: string; count?: number }>()
+  const body = await c.req.json<{ style?: string; count?: number; rarity?: string }>()
   const style = (body.style ?? '').trim().slice(0, 300)
   const count = Math.max(1, Math.min(10, Math.round(body.count ?? 5)))
   if (!style) return c.json({ error: 'Please enter a style description' }, 400)
+  const picked = RARITIES.find((r) => r === body.rarity)
   const ai = newlyAi(c.env, 'templates')
+  const d = db(c)
   const stamp = Date.now()
-  let names: string[] = []
+  const existing = await d.select({ name: characterTemplates.name }).from(characterTemplates).limit(300)
+  const taken = new Set(existing.map((e) => e.name.toLowerCase()))
+  // Each character gets its own subject so a batch never repeats itself: travel objects and
+  // places as much as creatures (a suitcase, a globe, a hot air balloon).
+  let ideas: { name: string; subject: string }[] = []
   try {
     let text = ''
     const stream = ai.streamText(
       {
-        prompt: `Generate ${count} unique, creative 1-2 word names for characters in a travel/adventure game. Style: ${style}. Make them fun and memorable. Reply with only a JSON array of strings.`,
-        maxTokens: 300,
+        prompt: `Invent ${count} characters for a cute travel/adventure game where characters are flicked around the world. Style: ${style}.
+Each character must be a DIFFERENT kind of thing; do not make them all animals. Mix living travel objects (a suitcase, a globe, a passport, a hot air balloon, a camera, a compass, a postcard, a paper plane, a backpack, a lighthouse, a snow globe, a tiny train) with the occasional creature, and never repeat a subject.
+Give each a fun, memorable 1-2 word name. Do not use any of these taken names: ${[...taken].slice(0, 150).join(', ') || 'none'}.
+Reply with only a JSON array: [{"name": "...", "subject": "a short description of what it is and one distinctive detail"}]`,
+        maxTokens: 900,
       },
       `tplnames-${stamp}`,
     )
     for await (const chunk of stream) text += chunk
     const match = text.match(/\[[\s\S]*\]/)
-    names = match ? (JSON.parse(match[0]) as unknown[]).filter((n): n is string => typeof n === 'string') : []
+    const parsed = match ? (JSON.parse(match[0]) as unknown[]) : []
+    const seen = new Set<string>()
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue
+      const { name, subject } = item as { name?: unknown; subject?: unknown }
+      if (typeof name !== 'string' || typeof subject !== 'string') continue
+      const key = name.trim().toLowerCase()
+      const subjectKey = subject.trim().toLowerCase()
+      if (!key || taken.has(key) || seen.has(key) || seen.has(subjectKey)) continue
+      seen.add(key)
+      seen.add(subjectKey)
+      ideas.push({ name: name.trim(), subject: subject.trim().slice(0, 200) })
+    }
   } catch {
-    names = []
+    ideas = []
   }
-  const d = db(c)
+  const FALLBACK = ['a cheerful little suitcase with travel stickers', 'a smiling globe with tiny legs', 'a striped hot air balloon', 'a passport with a winking face', 'a vintage camera with big eyes', 'a brass compass with a curly mustache', 'a folded paper plane', 'a red backpack with pockets', 'a snow globe with a tiny city', 'a little steam train']
   // Save every requested character first, then start as many images as the AI service accepts now.
   const rows = await d
     .insert(characterTemplates)
     .values(
-      Array.from({ length: count }, (_, i) => ({
-        name: (names[i] ?? `Character ${i + 1}`).slice(0, 24),
-        description: 'A Flikkable ready for adventure!',
-        prompt: `Single character only, ${style}, unique design ${i + 1}, vibrant colors, white background, square format, one character centered`,
-        rarity: RARITIES[Math.floor(Math.random() * RARITIES.length)]!,
-        job_id: '',
-        status: 'queued',
-      })),
+      Array.from({ length: count }, (_, i) => {
+        const idea = ideas[i] ?? { name: `Traveler ${stamp % 1000}-${i + 1}`, subject: FALLBACK[(stamp + i) % FALLBACK.length]! }
+        return {
+          name: idea.name.slice(0, 24),
+          description: `${idea.subject.charAt(0).toUpperCase()}${idea.subject.slice(1)}, ready for adventure!`.slice(0, 200),
+          prompt: `Single character only: ${idea.subject}, as a cute game character with a friendly face. Style: ${style}. Vibrant colors, plain white background, square format, one character centered, no text`,
+          rarity: picked ?? RARITIES[Math.floor(Math.random() * RARITIES.length)]!,
+          job_id: '',
+          status: 'queued',
+        }
+      }),
     )
     .returning()
   const created: CharacterTemplateRow[] = []

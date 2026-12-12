@@ -11,15 +11,26 @@ interface FallingTreatProps {
   height: number;
   onCatch: () => void;
   onMiss: () => void;
+  /** Called as the treat passes the Flikkable's row; true means it landed in its mouth. */
+  isCaught: (x: number) => boolean;
 }
 
-export function FallingTreat({ emoji, x, height, onCatch, onMiss }: FallingTreatProps) {
+export const CATCH_LINE = 90;
+
+export function FallingTreat({ emoji, x, height, onCatch, onMiss, isCaught }: FallingTreatProps) {
   const y = useSharedValue(-48);
 
   useEffect(() => {
     y.set(withTiming(height, { duration: durations.fall, easing: easings.linear }));
+    const atRow = (durations.fall * (height - CATCH_LINE + 48)) / (height + 48);
+    const check = setTimeout(() => {
+      if (isCaught(x)) onCatch();
+    }, atRow);
     const t = setTimeout(onMiss, durations.fall);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(check);
+      clearTimeout(t);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

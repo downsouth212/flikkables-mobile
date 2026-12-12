@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono'
-import { and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, or, sql, type SQL } from 'drizzle-orm'
 import type { HonoEnv } from '../env'
 import { authMiddleware } from '../middleware/auth'
 import { flikkables, profiles, tradeOffers, type FlikkableRow, type TradeOfferRow } from '../db/schema'
@@ -197,12 +197,23 @@ tradeRoutes.post('/game/trades/:id/accept', async (c) => {
     return c.json({ error: `You need ${stamps} stamps but only have ${mine.stamps}.` }, 400)
   }
 
+  if (stamps > 0) {
+    const [paid] = await d
+      .update(profiles)
+      .set({ stamps: sql`${profiles.stamps} - ${stamps}` })
+      .where(and(eq(profiles.user_id, userId), gte(profiles.stamps, stamps)))
+      .returning({ stamps: profiles.stamps })
+    if (!paid) return c.json({ error: `You need ${stamps} stamps to accept this trade.` }, 400)
+  }
   const [claimed] = await d
     .update(tradeOffers)
     .set({ status: 'accepted', responded_at: new Date() })
     .where(and(eq(tradeOffers.id, offer.id), eq(tradeOffers.status, 'pending')))
     .returning()
-  if (!claimed) return c.json({ error: 'This offer is no longer available.' }, 409)
+  if (!claimed) {
+    if (stamps > 0) await d.update(profiles).set({ stamps: sql`${profiles.stamps} + ${stamps}` }).where(eq(profiles.user_id, userId))
+    return c.json({ error: 'This offer is no longer available.' }, 409)
+  }
 
   const requestedId = requested?.id ?? null
   await d.batch([
@@ -212,7 +223,7 @@ tradeRoutes.post('/game/trades/:id/accept', async (c) => {
       : []),
     d
       .update(profiles)
-      .set({ garden_ids: gardenSwap(requestedId, offered.id), ...(stamps > 0 ? { stamps: sql`${profiles.stamps} - ${stamps}` } : {}) })
+      .set({ garden_ids: gardenSwap(requestedId, offered.id) })
       .where(eq(profiles.user_id, userId)),
     d
       .update(profiles)

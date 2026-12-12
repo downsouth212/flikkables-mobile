@@ -85,6 +85,13 @@
       "when": 1794245409382,
       "tag": "0011_good_gorgon",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797044029560,
+      "tag": "0012_sturdy_stature",
+      "breakpoints": true
     }
   ]
 }

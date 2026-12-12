@@ -39,6 +39,7 @@ export function useHomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [saying, setSaying] = useState<string | undefined>(undefined);
   const [targetOpen, setTargetOpen] = useState(false);
+  const isAdmin = useGameStore((st) => st.role) !== null;
   const [returning, setReturning] = useState<Flikkable | null>(null);
   const [returnBusy, setReturnBusy] = useState(false);
   const [cityInfo, setCityInfo] = useState<Flikkable | null>(null);
@@ -54,6 +55,8 @@ export function useHomeScreen() {
   const airport = atHome.filter((f) => !gardenIDs.has(f.id));
   const travelling = [...mine.filter((f) => f.status !== 'home'), ...holding];
   const away = applyFilter(travelling, filter, myID);
+  const p = useGameStore((st) => st.profile);
+  const veteran = mine.length > 0 || (p?.flick_count ?? 0) > 0 || (p?.returned_count ?? 0) > 0 || (p?.picked_up_count ?? 0) > 0;
   const selected = airport.find((f) => f.id === selectedID) ?? null;
 
   const load = useCallback(async () => {
@@ -87,6 +90,13 @@ export function useHomeScreen() {
   // The swipe flings the character away, then the web asks where it should go.
   const onFlick = (line: string) => {
     setSaying(line);
+    // Only admins choose where a flikk goes; everyone else's lands somewhere random.
+    if (!isAdmin) {
+      return new Promise<void>((resolve, reject) => {
+        pendingFlick.current = { resolve, reject };
+        void chooseTarget({ kind: 'random' });
+      });
+    }
     setTargetOpen(true);
     return new Promise<void>((resolve, reject) => {
       pendingFlick.current = { resolve, reject };
@@ -147,6 +157,7 @@ export function useHomeScreen() {
     garden,
     airport,
     travelling,
+    veteran,
     away,
     filter,
     setFilter,

@@ -7,4 +7,6 @@ export interface SettingsState {
   setDensity: (density: Density) => void;
   theme: AppTheme;
   setTheme: (theme: AppTheme) => void;
+  appLock: boolean;
+  setAppLock: (appLock: boolean) => void;
 }

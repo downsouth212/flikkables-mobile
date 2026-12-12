@@ -6,6 +6,7 @@ import { Card } from '@/components/card';
 import { pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { Fonts } from '@/constants/theme';
+import { RarityPicker } from '@/features/admin/components/rarity-picker';
 import { useTemplatesScreen } from '@/features/admin/hooks/use-templates-screen';
 import { RARITY_LABEL } from '@/features/game/utils/rarity';
 import { AuthImage } from '@/features/postcards/components/auth-image';
@@ -34,7 +35,7 @@ export default function TemplatesScreen() {
             className="leading-none"
             value={s.style}
             onChangeText={s.setStyle}
-            placeholder="E.g., cute mascot characters for a travel game"
+            placeholder="E.g., cute travel gear and landmarks with faces"
             returnKeyType="done"
           />
         </TextField>
@@ -42,6 +43,8 @@ export default function TemplatesScreen() {
           <Label>How many (1-10)</Label>
           <Input className="leading-none" value={s.count} onChangeText={s.setCount} keyboardType="number-pad" returnKeyType="done" />
         </TextField>
+        <RarityPicker value={s.rarity} onChange={s.setRarity} />
+        <Text className="text-xs text-muted">Every character in a batch is a different thing: suitcases, globes, balloons and more, never a repeat of an existing name.</Text>
         <Button
           onPress={() => {
             pressHaptic();
