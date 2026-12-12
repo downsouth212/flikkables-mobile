@@ -59,7 +59,7 @@ export function UserStatusBar({
               {profile.display_name}
             </Text>
             <Text className="text-xs text-gold">
-              🏆 Lvl {level} · {Math.round(profile.flikkables_km ?? km).toLocaleString()} km
+              🏆 Lvl {level} · {Math.round(km).toLocaleString()} km flicked
             </Text>
           </View>
           <View className="flex-row gap-3">

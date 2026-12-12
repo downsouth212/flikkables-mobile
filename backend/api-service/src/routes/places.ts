@@ -61,6 +61,55 @@ interface CityInfo {
   attractions: string[]
 }
 
+interface FoundCity {
+  name: string
+  country: string
+  region: string | null
+  lat: number
+  lng: number
+  population: number
+}
+
+interface GeoResult {
+  name: string
+  latitude: number
+  longitude: number
+  country?: string
+  admin1?: string
+  population?: number
+}
+
+function localSearch(q: string): FoundCity[] {
+  const key = q.toLowerCase()
+  const hits = worldCities().filter((x) => x.name.toLowerCase().includes(key))
+  hits.sort((a, b) => Number(b.name.toLowerCase().startsWith(key)) - Number(a.name.toLowerCase().startsWith(key)) || b.population - a.population)
+  return hits.slice(0, 10).map((x) => ({ ...x, region: null }))
+}
+
+// Any town or city worldwide, like a map search: GeoNames via Open-Meteo, with the bundled list as a fallback.
+placeRoutes.use('/game/cities', authMiddleware)
+placeRoutes.get('/game/cities', async (c) => {
+  const q = (c.req.query('q') ?? '').trim().slice(0, 80)
+  if (q.length < 2) return c.json({ cities: [] })
+  try {
+    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name=${encodeURIComponent(q)}`)
+    if (!res.ok) throw new Error(`geocode ${res.status}`)
+    const data = (await res.json()) as { results?: GeoResult[] }
+    const cities: FoundCity[] = (data.results ?? []).map((r) => ({
+      name: r.name,
+      country: r.country ?? '',
+      region: r.admin1 ?? null,
+      lat: r.latitude,
+      lng: r.longitude,
+      population: r.population ?? 0,
+    }))
+    if (cities.length > 0) return c.json({ cities })
+  } catch (err) {
+    console.error('city search failed', err)
+  }
+  return c.json({ cities: localSearch(q) })
+})
+
 placeRoutes.get('/game/city', async (c) => {
   const place = (c.req.query('place') ?? '').trim().slice(0, 120)
   if (!place) return c.json({ error: 'Which city?' }, 400)

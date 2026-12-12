@@ -11,8 +11,9 @@ import { Fonts } from '@/constants/theme';
 import { confirmDelete } from '@/lib/confirm';
 import { ADMIN_TABS, BATTLES, useAdminScreen } from '@/features/admin/hooks/use-admin-screen';
 import type { City } from '@/features/game/types/game';
+import { cityKey, citySubtitle } from '@/features/places/hooks/use-city-search';
 
-function CityPicker({ query, onQuery, cities, onPick }: { query: string; onQuery: (q: string) => void; cities: City[]; onPick: (c: City) => void }) {
+function CityPicker({ query, onQuery, cities, searching, onPick }: { query: string; onQuery: (q: string) => void; cities: City[]; searching: boolean; onPick: (c: City) => void }) {
   return (
     <View className="gap-3">
       <TextField>
@@ -20,18 +21,22 @@ function CityPicker({ query, onQuery, cities, onPick }: { query: string; onQuery
           className="leading-none"
           value={query}
           onChangeText={onQuery}
-          placeholder="Search cities"
+          placeholder="Search any town or city"
           autoCorrect={false}
           autoComplete="off"
           returnKeyType="search"
           onSubmitEditing={() => (cities[0] ? onPick(cities[0]) : undefined)}
         />
       </TextField>
-      <Card list>
-        {cities.map((c) => (
-          <ListRow key={c.name} title={c.name} subtitle={c.country} onPress={() => onPick(c)} />
-        ))}
-      </Card>
+      {searching ? <Spinner /> : null}
+      {!searching && query.trim().length >= 2 && cities.length === 0 ? <Text className="text-sm text-muted">No places by that name. Check the spelling.</Text> : null}
+      {cities.length > 0 ? (
+        <Card list>
+          {cities.map((c) => (
+            <ListRow key={cityKey(c)} title={c.name} subtitle={citySubtitle(c)} onPress={() => onPick(c)} />
+          ))}
+        </Card>
+      ) : null}
     </View>
   );
 }
@@ -215,7 +220,7 @@ export default function AdminScreen() {
                       <Button.Label>Save location</Button.Label>
                     </Button>
                     <Text className="text-xs text-muted">Or pikk a city:</Text>
-                    <CityPicker query={s.cityQuery} onQuery={s.setCityQuery} cities={s.cities} onPick={(c) => void s.moveHome(p, c)} />
+                    <CityPicker query={s.cityQuery} onQuery={s.setCityQuery} cities={s.cities} searching={s.citySearching} onPick={(c) => void s.moveHome(p, c)} />
                   </View>
                 ) : null}
                 <View className="flex-row flex-wrap gap-2">
@@ -288,10 +293,6 @@ export default function AdminScreen() {
               </TextField>
               <Text className="text-xs text-muted">Distance within which players can pick up flikkables</Text>
               <TextField>
-                <Label>Radar range (km)</Label>
-                <Input className="leading-none" keyboardType="number-pad" returnKeyType="done" value={s.rules.nearby} onChangeText={s.rules.setNearby} />
-              </TextField>
-              <TextField>
                 <Label>Most Flikkables a player can own</Label>
                 <Input className="leading-none" keyboardType="number-pad" returnKeyType="done" value={s.rules.maxOwned} onChangeText={s.rules.setMaxOwned} />
               </TextField>
@@ -339,11 +340,11 @@ export default function AdminScreen() {
                     onPress={() => s.setCityQuery(' ')}
                   />
                 ) : (
-                  <CityPicker query={s.cityQuery} onQuery={s.setCityQuery} cities={s.cities} onPick={s.dropper.setCity} />
+                  <CityPicker query={s.cityQuery} onQuery={s.setCityQuery} cities={s.cities} searching={s.citySearching} onPick={s.dropper.setCity} />
                 )
               ) : null}
               {s.dropper.spot === 'city' && s.dropper.city && s.cityQuery.length > 0 ? (
-                <CityPicker query={s.cityQuery} onQuery={s.setCityQuery} cities={s.cities} onPick={s.dropper.setCity} />
+                <CityPicker query={s.cityQuery} onQuery={s.setCityQuery} cities={s.cities} searching={s.citySearching} onPick={s.dropper.setCity} />
               ) : null}
               <View className="flex-row gap-3">
                 <TextField className="flex-1">

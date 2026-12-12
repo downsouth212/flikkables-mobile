@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { Presets } from 'react-native-pulsar';
 
 import { FallingTreat } from '@/features/game/components/games/falling-treat';
+import { FlikkableFace } from '@/features/game/components/flikkable-face';
 import { GameHeader } from '@/features/game/components/games/game-header';
 
 const FOODS = ['🍎', '🍕', '🍔', '🍰', '🍪', '🥕'];
@@ -21,11 +22,12 @@ interface Treat {
 
 interface FeedingGameProps {
   emoji: string;
+  templateID?: string | null;
   onComplete: (success: boolean) => void;
   onQuit: () => void;
 }
 
-export function FeedingGame({ emoji, onComplete, onQuit }: FeedingGameProps) {
+export function FeedingGame({ emoji, templateID, onComplete, onQuit }: FeedingGameProps) {
   const [score, setScore] = useState(0);
   const [time, setTime] = useState(20);
   const [treats, setTreats] = useState<Treat[]>([]);
@@ -107,7 +109,7 @@ export function FeedingGame({ emoji, onComplete, onQuit }: FeedingGameProps) {
         <GestureDetector gesture={pan}>
           <View className="absolute bottom-0 left-0 right-0 h-24 items-center justify-end pb-2">
             <Animated.View style={catcherStyle} accessibilityLabel="Drag to move your Flikkable">
-              <Text className="text-5xl">{emoji}</Text>
+              <FlikkableFace emoji={emoji} templateID={templateID} size="text-5xl" />
             </Animated.View>
           </View>
         </GestureDetector>

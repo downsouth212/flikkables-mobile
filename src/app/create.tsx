@@ -18,8 +18,6 @@ import type { CharacterTemplate } from '@/features/postcards/types/postcard';
 import { templateApi, templateImageURL } from '@/features/postcards/utils/postcard-api';
 import { useAuth } from '@/contexts/AuthContext';
 
-const FLIKKSTAR_COST = 10;
-
 const TABS = ['emoji', 'templates'] as const;
 
 export default function CreateScreen() {
@@ -45,6 +43,7 @@ export default function CreateScreen() {
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cost = template ? (template.is_locked ? 0 : template.stamp_cost) : 0;
   const ready = name.trim().length > 0 && (tab === 'emoji' ? emoji !== null : template !== null);
 
   const unlock = async (t: CharacterTemplate) => {
@@ -87,7 +86,7 @@ export default function CreateScreen() {
     if (!template) return;
     setConfirming(false);
     if (isProfane(name)) return setError('Please choose an appropriate name');
-    if (stamps < FLIKKSTAR_COST) return setError(`Not enough stamps! You need ${FLIKKSTAR_COST} but have ${stamps}`);
+    if (stamps < cost) return setError(`Not enough stamps! You need ${cost} but have ${stamps}`);
     setSaving(true);
     setError(null);
     try {
@@ -148,7 +147,7 @@ export default function CreateScreen() {
         ) : (
           <View className="gap-2">
             <Text className="text-sm font-semibold text-foreground">Choose a Flikkstar</Text>
-            <Text className="text-xs text-muted">⭐ Flikkstars cost {FLIKKSTAR_COST} stamps · You have {stamps}</Text>
+            <Text className="text-xs text-muted">Each Flikkstar shows its stamp price · You have {stamps}</Text>
             {templates === null ? <Spinner /> : null}
             {templates?.length === 0 ? (
               <Text className="py-8 text-center text-sm text-muted">No templates available yet</Text>
@@ -166,7 +165,9 @@ export default function CreateScreen() {
                     <Text numberOfLines={1} className="text-center text-xs font-semibold text-foreground">{t.name}</Text>
                     {t.is_locked && !t.unlocked ? (
                       <Text className="text-center text-xs text-warning">🔒 {t.stamp_cost}</Text>
-                    ) : null}
+                    ) : (
+                      <Text className="text-center text-xs text-muted">{t.is_locked ? 'Unlocked' : `🎫 ${t.stamp_cost}`}</Text>
+                    )}
                   </View>
                 </Pressable>
               ))}
@@ -205,7 +206,7 @@ export default function CreateScreen() {
 
       <GameDialog isOpen={confirming} onClose={() => setConfirming(false)} title="Create Flikkable">
         <Text className="text-center text-lg font-medium text-foreground">
-          {tab === 'templates' ? `Create this Flikkstar for ${FLIKKSTAR_COST} stamps?` : 'Create your new Flikkable!'}
+          {tab === 'templates' ? cost > 0 ? `Create this Flikkstar for ${cost} ${cost === 1 ? 'stamp' : 'stamps'}?` : 'Create this Flikkstar? You already unlocked it.' : 'Create your new Flikkable!'}
         </Text>
         <View className="flex-row gap-3">
           <Button variant="secondary" className="flex-1" onPress={() => setConfirming(false)}>

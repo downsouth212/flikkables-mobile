@@ -133,9 +133,13 @@ export const useGameStore = create<GameStore>()(
           return stamps;
         },
         flick: async (id, from, origin, target) => {
-          const body: { lat?: number; lng?: number; target_user_id?: string; city?: string } = { ...from };
+          const body: { lat?: number; lng?: number; target_user_id?: string; city?: string; city_lat?: number; city_lng?: number } = { ...from };
           if (target?.kind === 'player') body.target_user_id = target.userID;
-          if (target?.kind === 'city') body.city = target.city;
+          if (target?.kind === 'city') {
+            body.city = target.city;
+            body.city_lat = target.lat;
+            body.city_lng = target.lng;
+          }
           const result = await gameApi.flick(id, body);
           get().upsert(result.flikkable);
           get().addStamps(result.landing.stamps);

@@ -26,8 +26,8 @@ function FlapCell({ text, delay, className }: { text: string; delay: number; cla
   const style = useAnimatedStyle(() => ({ transform: [{ perspective: 400 }, { rotateX: `${r.get()}deg` }] }));
   return (
     <Animated.View style={style} className={className}>
-      <View className="rounded bg-shade/60 px-1.5 py-1">
-        <Text numberOfLines={1} className="text-xs font-bold tracking-widest text-board-ink" style={{ fontFamily: Fonts?.mono }}>
+      <View className="rounded bg-shade/60 px-1.5 py-0.5">
+        <Text numberOfLines={1} className="text-[11px] font-bold tracking-widest text-board-ink" style={{ fontFamily: Fonts?.mono }}>
           {text.toUpperCase()}
         </Text>
       </View>
@@ -41,7 +41,7 @@ function statusOf(f: Flikkable) {
   return eta ? `Home in ${eta}` : 'Landed';
 }
 
-const SHOWN = 3;
+const SHOWN = 2;
 
 function FlightRow({ f, delay }: { f: Flikkable; delay: number }) {
   return (
@@ -58,9 +58,9 @@ export function DeparturesBoard({ away }: { away: Flikkable[] }) {
   const [all, setAll] = useState(false);
   const more = away.length - SHOWN;
   return (
-    <View className="gap-2 rounded-2xl border border-border bg-board p-3">
+    <View className="gap-1.5 rounded-2xl border border-border bg-board px-3 py-2">
       <View className="flex-row items-center justify-between">
-        <Text className="text-sm font-bold tracking-widest text-board-ink" style={{ fontFamily: Fonts?.mono }}>
+        <Text className="text-xs font-bold tracking-widest text-board-ink" style={{ fontFamily: Fonts?.mono }}>
           ✈ IN FLIGHT
         </Text>
         <Text className="text-xs font-semibold tracking-widest text-board-ink/70" style={{ fontFamily: Fonts?.mono }}>
@@ -69,7 +69,7 @@ export function DeparturesBoard({ away }: { away: Flikkable[] }) {
       </View>
       <View className="flex-row gap-2">
         {['Flikkable', 'Now at', 'Status'].map((h) => (
-          <Text key={h} className="flex-1 text-xs tracking-widest text-board-ink/60" style={{ fontFamily: Fonts?.mono }}>
+          <Text key={h} className="flex-1 text-[10px] tracking-widest text-board-ink/60" style={{ fontFamily: Fonts?.mono }}>
             {h.toUpperCase()}
           </Text>
         ))}
@@ -83,8 +83,8 @@ export function DeparturesBoard({ away }: { away: Flikkable[] }) {
       )}
       {more > 0 ? (
         <Pressable onPress={() => setAll(true)} accessibilityLabel={`See all ${away.length} flights`}>
-          <View className="items-center rounded bg-shade/60 py-2">
-            <Text className="text-xs font-bold tracking-widest text-board-ink" style={{ fontFamily: Fonts?.mono }}>
+          <View className="items-center rounded bg-shade/60 py-1">
+            <Text className="text-[11px] font-bold tracking-widest text-board-ink" style={{ fontFamily: Fonts?.mono }}>
               {`SEE ALL ${away.length} FLIGHTS ›`}
             </Text>
           </View>

@@ -7,7 +7,7 @@ import { Segmented } from '@/components/segmented';
 import { cn } from '@/lib/cn';
 import { GameDialog } from '@/features/game/components/game-dialog';
 import type { City, FlickTarget, Player } from '@/features/game/types/game';
-import { CITIES } from '@/features/game/utils/cities';
+import { cityKey, citySubtitle, useCitySearch } from '@/features/places/hooks/use-city-search';
 import { gameApi } from '@/features/game/utils/game-api';
 
 type Mode = 'random' | 'user' | 'city';
@@ -35,8 +35,7 @@ export function FlickTargetSheet({ isOpen, onChoose }: { isOpen: boolean; onChoo
   const [cityQuery, setCityQuery] = useState('');
   const [city, setCity] = useState<City | null>(null);
 
-  const q = cityQuery.trim().toLowerCase();
-  const cities = q.length < 2 ? [] : CITIES.filter((c) => `${c.name} ${c.country}`.toLowerCase().includes(q)).slice(0, 10);
+  const { cities, searching: citySearching } = useCitySearch(cityQuery);
 
   const search = async (text: string) => {
     setQuery(text);
@@ -67,7 +66,7 @@ export function FlickTargetSheet({ isOpen, onChoose }: { isOpen: boolean; onChoo
 
   const confirm = () => {
     if (mode === 'user' && player) return finish({ kind: 'player', userID: player.user_id, name: player.display_name });
-    if (mode === 'city' && city) return finish({ kind: 'city', city: `${city.name}, ${city.country}` });
+    if (mode === 'city' && city) return finish({ kind: 'city', city: `${city.name}, ${city.country}`, lat: city.lat, lng: city.lng });
     finish({ kind: 'random' });
   };
 
@@ -118,14 +117,14 @@ export function FlickTargetSheet({ isOpen, onChoose }: { isOpen: boolean; onChoo
             />
           </TextField>
           {cities.length === 0 ? (
-            <Text className="text-sm text-muted">{cityQuery.trim() ? 'No cities found. Try a different search.' : 'Type to search for any city...'}</Text>
+            <Text className="text-sm text-muted">{citySearching ? 'Searching…' : cityQuery.trim() ? 'No cities found. Try a different search.' : 'Type to search for any city...'}</Text>
           ) : null}
           {cities.map((c) => (
             <Choice
-              key={`${c.name}-${c.country}`}
-              selected={city?.name === c.name && city?.country === c.country}
+              key={cityKey(c)}
+              selected={city ? cityKey(city) === cityKey(c) : false}
               title={`🌐 ${c.name}`}
-              subtitle={c.country}
+              subtitle={citySubtitle(c)}
               onPress={() => setCity(c)}
             />
           ))}

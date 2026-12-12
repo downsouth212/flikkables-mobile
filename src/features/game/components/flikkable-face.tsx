@@ -12,6 +12,7 @@ const IMAGE = {
   'text-5xl': 'size-16',
   'text-7xl': 'size-24',
   'text-8xl': 'size-32',
+  'text-9xl': 'size-44',
 } as const;
 
 /** A Flikkable's face: its emoji, or its Flikkstar artwork. */

@@ -162,7 +162,7 @@ extraRoutes.post('/game/postcards', async (c) => {
   const [f] = await d.select().from(flikkables).where(eq(flikkables.id, flikkableID))
   if (!f) return c.json({ error: 'That Flikkable is gone.' }, 404)
   const [me] = await d.select().from(profiles).where(eq(profiles.user_id, userId))
-  const prompt = `Transform every person's face in this photo into a Disney/Pixar 3D animated CGI style, with big expressive eyes and soft smooth skin. Keep all hair, clothing, bodies and the background exactly as they are, photorealistic. Add a travel postcard decorative border on the left. Stamp "${location}" at the bottom. Add a small "${f.emoji}" sticker in the top corner.`
+  const prompt = `Transform every person's face in this photo into a Disney/Pixar 3D animated CGI style, with big expressive eyes and soft smooth skin. Keep all hair, clothing, bodies and the background exactly as they are, photorealistic. Add a travel postcard decorative border on the left. Stamp "${location}" at the bottom. Add a big, bold "${f.emoji}" character sticker in the top-right corner, about a quarter of the postcard's width, clearly visible. Keep the whole border, the stamp text and the sticker inside the frame with a little margin so nothing is cut off.`
   const key = c.env.GEMINI_API_KEY
   if (!key) return c.json({ error: 'Postcards are unavailable right now. Try again in a bit.' }, 503)
   const [card] = await d

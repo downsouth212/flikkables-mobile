@@ -6,7 +6,8 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Card } from '@/components/card';
 import { Image } from '@/components/image';
 import { ListRow } from '@/components/list-row';
-import { CITIES } from '@/features/game/utils/cities';
+import type { City } from '@/features/game/types/game';
+import { cityKey, citySubtitle, useCitySearch } from '@/features/places/hooks/use-city-search';
 import { pressHaptic } from '@/components/pressable';
 import { Fonts } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,14 +24,12 @@ export default function OnboardingScreen() {
   const [name, setName] = useState(user?.name ?? '');
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
-  const matches = CITIES.filter((c) =>
-    `${c.name} ${c.country}`.toLowerCase().includes(query.trim().toLowerCase()),
-  ).slice(0, 6);
+  const { cities: matches, searching } = useCitySearch(query);
   const [place, setPlace] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const choose = (c: (typeof CITIES)[number]) => {
+  const choose = (c: City) => {
     setFix({ lat: c.lat, lng: c.lng });
     setPlace(`${c.name}, ${c.country}`);
     setPicking(false);
@@ -122,7 +121,7 @@ export default function OnboardingScreen() {
               className="leading-none"
               value={query}
               onChangeText={setQuery}
-              placeholder="Search cities"
+              placeholder="Search any town or city"
               autoComplete="off"
               autoCorrect={false}
               autoCapitalize="words"
@@ -130,17 +129,15 @@ export default function OnboardingScreen() {
               onSubmitEditing={() => (matches[0] ? choose(matches[0]) : undefined)}
             />
           </TextField>
-          <Card list>
-            {matches.map((c) => (
-              <ListRow
-                key={c.name}
-                title={c.name}
-                subtitle={c.country}
-                onPress={() => choose(c)}
-              />
-            ))}
-          </Card>
-          {matches.length === 0 ? <Text className="text-sm text-muted">No city by that name yet.</Text> : null}
+          {matches.length > 0 ? (
+            <Card list>
+              {matches.map((c) => (
+                <ListRow key={cityKey(c)} title={c.name} subtitle={citySubtitle(c)} onPress={() => choose(c)} />
+              ))}
+            </Card>
+          ) : null}
+          {searching ? <Spinner /> : null}
+          {!searching && query.trim().length >= 2 && matches.length === 0 ? <Text className="text-sm text-muted">No places by that name. Check the spelling.</Text> : null}
         </View>
       ) : null}
       {error ? <Text className="text-sm text-danger">{error}</Text> : null}

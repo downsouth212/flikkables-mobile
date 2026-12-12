@@ -19,8 +19,8 @@ export default function PlayScreen() {
       scrollEnabled={s.game === null}
     >
       <BackHeader title={`Play with ${s.f?.name ?? 'Flikkable'}`} subtitle="Choose a mini-game to boost happiness!" />
-      {s.game === 'feeding' ? <FeedingGame key="feeding" emoji={emoji} onComplete={s.complete} onQuit={s.quit} /> : null}
-      {s.game === 'grooming' ? <GroomingGame key="grooming" emoji={emoji} onComplete={s.complete} onQuit={s.quit} /> : null}
+      {s.game === 'feeding' ? <FeedingGame key="feeding" emoji={emoji} templateID={s.f?.template_id} onComplete={s.complete} onQuit={s.quit} /> : null}
+      {s.game === 'grooming' ? <GroomingGame key="grooming" emoji={emoji} templateID={s.f?.template_id} onComplete={s.complete} onQuit={s.quit} /> : null}
       {s.game === 'memory' ? <MemoryGame key="memory" onComplete={s.complete} onQuit={s.quit} /> : null}
       {s.game === null ? (
         <View className="gap-3">

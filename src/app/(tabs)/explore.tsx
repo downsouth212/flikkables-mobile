@@ -183,7 +183,7 @@ export default function ExploreScreen() {
               </View>
             ) : null}
             {s.fix && s.result && s.nearby.length === 0 ? (
-              <Empty icon="🔍" title="No Flikkables Nearby" body="Check back later or expand your search area!" />
+              <Empty icon="🔍" title="No Flikkables out yet" body="Check back after someone flicks one." />
             ) : null}
             {s.nearby.length > 0 ? (
               <Card list>

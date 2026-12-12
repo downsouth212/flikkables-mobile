@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Input, Spinner, TextField, useThemeColor } from 'heroui-native';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Segmented } from '@/components/segmented';
@@ -34,6 +34,17 @@ function PickRow({ f, selected, onPress }: { f: TradeFlikkable; selected: boolea
   );
 }
 
+function PlayerRow({ p, onPress }: { p: Player; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityLabel={`Trade with ${p.display_name}`}>
+      <View className="gap-0.5 border-b border-border px-3 py-2">
+        <Text className="text-sm font-medium text-foreground">{p.display_name}</Text>
+        {p.home_name ? <Text className="text-xs text-muted">{p.home_name}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
 function PlayerPicker({
   label,
   player,
@@ -48,7 +59,12 @@ function PlayerPicker({
   const [results, setResults] = useState<Player[]>([]);
   const [searching, setSearching] = useState(false);
   const [friends, setFriends] = useState<Player[]>([]);
+  const muted = useThemeColor('muted');
+  const [open, setOpen] = useState(false);
   const q = query.trim();
+  const friendIDs = new Set(friends.map((f) => f.user_id));
+  const friendHits = q.length === 0 ? [] : friends.filter((f) => f.display_name.toLowerCase().includes(q.toLowerCase())).slice(0, 5);
+  const otherHits = results.filter((p) => !friendIDs.has(p.user_id));
 
   useEffect(() => {
     friendsApi
@@ -92,6 +108,7 @@ function PlayerPicker({
             onPress={() => {
               pressHaptic();
               setQuery('');
+              setOpen(false);
               onPick(null);
             }}
           >
@@ -100,46 +117,56 @@ function PlayerPicker({
         </View>
       ) : (
         <View className="gap-2">
-          {friends.length > 0 ? (
-            <View className="gap-1">
-              <Text className="text-xs text-muted">Your friends</Text>
-              <View className="flex-row flex-wrap gap-2">
-                {friends.map((f) => (
-                  <Pressable key={f.user_id} onPress={() => onPick(f)} accessibilityLabel={`Trade with ${f.display_name}`}>
-                    <View className="rounded-full border border-accent bg-accent/10 px-3 py-1.5">
-                      <Text className="text-sm font-medium text-foreground">{f.display_name}</Text>
-                    </View>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          ) : null}
           <TextField>
-          <Input
-            className="leading-none"
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Or search any player..."
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </TextField>
-        </View>
-      )}
-      {searching ? <Spinner /> : null}
-      {!player && !searching && q.length >= 2 && results.length === 0 ? (
-        <Text className="text-sm text-muted">No players found</Text>
-      ) : null}
-      {!player
-        ? results.map((p) => (
-            <Pressable key={p.user_id} onPress={() => onPick(p)} accessibilityLabel={p.display_name}>
-              <View className="gap-0.5 rounded-xl border border-border px-3 py-2">
-                <Text className="text-sm font-medium text-foreground">{p.display_name}</Text>
-                {p.home_name ? <Text className="text-xs text-muted">{p.home_name}</Text> : null}
+            <Input
+              className="leading-none"
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search friends or any player"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </TextField>
+          {friends.length > 0 && q.length === 0 ? (
+            <Pressable onPress={() => setOpen((o) => !o)} accessibilityLabel={open ? 'Hide friends' : 'Choose a friend'}>
+              <View className="flex-row items-center gap-2 rounded-xl border border-border px-3 py-2.5">
+                <Ionicons name="people" size={16} color={muted} />
+                <Text className="flex-1 text-sm text-foreground">{`Choose a friend (${friends.length})`}</Text>
+                <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={muted} />
               </View>
             </Pressable>
-          ))
-        : null}
+          ) : null}
+          {open && q.length === 0 ? (
+            <View className="max-h-56 overflow-hidden rounded-xl border border-border">
+              <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                {friends.map((f) => (
+                  <PlayerRow key={f.user_id} p={f} onPress={() => onPick(f)} />
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+        </View>
+      )}
+      {!player && friendHits.length > 0 ? (
+        <View className="gap-1">
+          <Text className="text-xs text-muted">Friends</Text>
+          {friendHits.map((p) => (
+            <PlayerRow key={p.user_id} p={p} onPress={() => onPick(p)} />
+          ))}
+        </View>
+      ) : null}
+      {searching ? <Spinner /> : null}
+      {!player && !searching && q.length >= 2 && results.length === 0 && friendHits.length === 0 ? (
+        <Text className="text-sm text-muted">No players found</Text>
+      ) : null}
+      {!player && otherHits.length > 0 ? (
+        <View className="gap-1">
+          <Text className="text-xs text-muted">Other players</Text>
+          {otherHits.map((p) => (
+            <PlayerRow key={p.user_id} p={p} onPress={() => onPick(p)} />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -237,7 +264,7 @@ export function NewTradeDialog({
         <Ionicons name="swap-vertical" size={22} color={muted} />
       </View>
 
-      <PlayerPicker label={mode === 'character' ? 'Trade With (Search)' : 'Send To (Search)'} player={player} onPick={setPlayer} />
+      <PlayerPicker label={mode === 'character' ? 'Trade with' : 'Send to'} player={player} onPick={setPlayer} />
 
       {mode === 'character' && player ? (
         <View className="gap-2">

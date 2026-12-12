@@ -2,7 +2,7 @@ import type { AdminRole, Profile } from '@/features/game/types/game';
 
 export interface GameSettings {
   pickup_radius_m: number;
-  nearby_radius_km: number;
+  nearby_radius_km?: number;
   max_owned: number;
   show_guilds: number;
   show_map: number;

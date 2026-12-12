@@ -132,7 +132,7 @@ export interface NearbyResult {
   nearby: NearbyFlikkable[];
   roaming: RoamingPin[];
   pickup_radius_km: number;
-  radius_km: number;
+  radius_km?: number;
 }
 
 export interface City {
@@ -141,6 +141,8 @@ export interface City {
   lat: number;
   lng: number;
   population: number;
+  /** State or province, from the worldwide search, to tell same-named towns apart. */
+  region?: string | null;
 }
 
 export type PlaceKind = 'garden' | 'airport';
@@ -204,4 +206,4 @@ export interface StreakResult {
 export type FlickTarget =
   | { kind: 'random' }
   | { kind: 'player'; userID: string; name: string }
-  | { kind: 'city'; city: string };
+  | { kind: 'city'; city: string; lat: number; lng: number };

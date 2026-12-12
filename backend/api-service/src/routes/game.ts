@@ -224,13 +224,16 @@ gameRoutes.post('/game/flikkables', async (c) => {
   const name = (body.name ?? '').trim().slice(0, 20)
   const d = db(c)
   let template: CharacterTemplateRow | undefined
+  let cost = 0
   if (body.template_id) {
     ;[template] = await d.select().from(characterTemplates).where(eq(characterTemplates.id, body.template_id))
     if (!template || template.status !== 'succeeded') return c.json({ error: 'That template is gone.' }, 404)
     const [unlock] = await d.select().from(templateUnlocks).where(and(eq(templateUnlocks.user_id, userId), eq(templateUnlocks.template_id, template.id)))
     if (!template.is_published && !unlock) return c.json({ error: 'That template isn’t available.' }, 403)
     if (template.is_locked && !unlock) return c.json({ error: 'Unlock this Flikkstar first.' }, 403)
-    if (profile.stamps < 10) return c.json({ error: `Not enough stamps! You need 10 but have ${profile.stamps}` }, 400)
+    // A locked Flikkstar was already paid for when it was unlocked.
+    cost = template.is_locked && unlock ? 0 : template.stamp_cost
+    if (profile.stamps < cost) return c.json({ error: `Not enough stamps! You need ${cost} but have ${profile.stamps}` }, 400)
   }
   const emoji = template ? '⭐' : (body.emoji ?? '').trim().slice(0, 8)
   if (name.length < 1) return c.json({ error: 'Please enter a name for your Flikkable' }, 400)
@@ -266,7 +269,7 @@ gameRoutes.post('/game/flikkables', async (c) => {
     d.insert(journeys).values({ flikkable_id: created.id, event: 'created', place: profile.home_name, lat, lng, by_user_id: userId, by_name: profile.display_name }),
     d
       .update(profiles)
-      .set({ garden_ids: [...profile.garden_ids, created.id], quests: quest.state, ...(template ? { stamps: profile.stamps - 10 } : {}) })
+      .set({ garden_ids: [...profile.garden_ids, created.id], quests: quest.state, ...(template && cost > 0 ? { stamps: profile.stamps - cost } : {}) })
       .where(eq(profiles.user_id, userId)),
   ])
   const earned = await saveTrophies(c, userId, [quest.trophy])
@@ -365,7 +368,7 @@ gameRoutes.post('/game/flikkables/:id/flick', async (c) => {
   const userId = c.get('userId')
   const profile = await requireProfile(c)
   if (!profile) return c.json({ error: 'Finish setting up first.' }, 400)
-  const body = await c.req.json<{ lat?: number; lng?: number; target_user_id?: string; city?: string }>()
+  const body = await c.req.json<{ lat?: number; lng?: number; target_user_id?: string; city?: string; city_lat?: number; city_lng?: number }>()
   const d = db(c)
   const [f] = await d.select().from(flikkables).where(eq(flikkables.id, c.req.param('id')))
   if (!f) return c.json({ error: 'That Flikkable is gone.' }, 404)
@@ -385,10 +388,14 @@ gameRoutes.post('/game/flikkables/:id/flick', async (c) => {
     body.target_user_id = undefined
   }
   if (body.city) {
-    const chosen = findCity(body.city)
+    const name = body.city.trim().slice(0, 80)
+    const hasSpot = typeof body.city_lat === 'number' && typeof body.city_lng === 'number' && Math.abs(body.city_lat) <= 90 && Math.abs(body.city_lng) <= 180
+    const chosen = hasSpot
+      ? { name: name.split(',')[0]!.trim(), country: countryOf(name), lat: body.city_lat!, lng: body.city_lng!, population: findCity(name)?.population ?? 0 }
+      : findCity(name)
     if (chosen) {
       city = chosen
-      place = body.city
+      place = name
       spot = offset(city.lat, city.lng, Math.random() * 50)
     }
   }
@@ -658,22 +665,20 @@ gameRoutes.get('/game/nearby', async (c) => {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return c.json({ error: 'Location needed.' }, 400)
   const d = db(c)
   const settings = await loadSettings(c.env)
-  const NEARBY_RADIUS_KM = settings.nearby_radius_km
-  const latSpan = NEARBY_RADIUS_KM / 111
+  // No radius: every landed Flikkable, nearest first.
   const landed = await d
     .select()
     .from(flikkables)
     .where(and(eq(flikkables.status, 'landed'), ne(flikkables.owner_id, userId)))
-    .limit(500)
+    .limit(2000)
   const nearby = landed
-    .filter((f) => Math.abs(f.current_lat - lat) <= latSpan)
     .map((f) => ({
       ...serialize(f),
       distance_km: haversineKm(lat, lng, f.current_lat, f.current_lng),
       bearing: bearingDeg(lat, lng, f.current_lat, f.current_lng),
     }))
-    .filter((f) => f.distance_km <= NEARBY_RADIUS_KM)
     .sort((a, b) => a.distance_km - b.distance_km)
+    .slice(0, 100)
   const roaming = await d
     .select({
       id: flikkables.id,
@@ -693,8 +698,8 @@ gameRoutes.get('/game/nearby', async (c) => {
     .from(flikkables)
     .where(eq(flikkables.status, 'landed'))
     .orderBy(desc(flikkables.last_flicked_at))
-    .limit(200)
-  return c.json({ nearby, roaming, pickup_radius_km: settings.pickup_radius_m / 1000, radius_km: NEARBY_RADIUS_KM })
+    .limit(2000)
+  return c.json({ nearby, roaming, pickup_radius_km: settings.pickup_radius_m / 1000 })
 })
 
 

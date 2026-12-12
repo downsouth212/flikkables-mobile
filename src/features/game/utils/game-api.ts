@@ -33,7 +33,7 @@ export const gameApi = {
   plant: (bed: number) => apiPost<{ plant: GardenPlant }>('/game/garden/plants', { bed }),
   pick: (bed: number) => apiPost<PickResult>(`/game/garden/plants/${bed}/pick`, {}),
   players: (q: string) => apiGet<{ players: Player[] }>(`/game/players?q=${encodeURIComponent(q)}`),
-  flick: (id: string, body: { lat?: number; lng?: number; target_user_id?: string; city?: string }) =>
+  flick: (id: string, body: { lat?: number; lng?: number; target_user_id?: string; city?: string; city_lat?: number; city_lng?: number }) =>
     apiPost<FlickResult>(`/game/flikkables/${id}/flick`, body),
   pickup: (id: string, body: { lat: number; lng: number }) =>
     apiPost<{ flikkable: Flikkable; trophies: Trophy[] }>(`/game/flikkables/${id}/pickup`, body),

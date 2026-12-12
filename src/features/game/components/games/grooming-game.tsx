@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 import { Pressable } from '@/components/pressable';
+import { FlikkableFace } from '@/features/game/components/flikkable-face';
 import { GameHeader } from '@/features/game/components/games/game-header';
 
 const TOTAL = 8;
@@ -12,11 +13,12 @@ const makeSpots = () =>
 
 interface GroomingGameProps {
   emoji: string;
+  templateID?: string | null;
   onComplete: (success: boolean) => void;
   onQuit: () => void;
 }
 
-export function GroomingGame({ emoji, onComplete, onQuit }: GroomingGameProps) {
+export function GroomingGame({ emoji, templateID, onComplete, onQuit }: GroomingGameProps) {
   const [spots, setSpots] = useState(makeSpots);
   const cleaned = TOTAL - spots.length;
   const done = spots.length === 0;
@@ -37,7 +39,7 @@ export function GroomingGame({ emoji, onComplete, onQuit }: GroomingGameProps) {
         <View className="h-full rounded-full bg-accent" style={{ width: `${(cleaned / TOTAL) * 100}%` }} />
       </View>
       <View className="h-80 items-center justify-center overflow-hidden rounded-2xl border border-border bg-surface">
-        <Text style={{ fontSize: 140 }}>{emoji}</Text>
+        {templateID ? <FlikkableFace emoji={emoji} templateID={templateID} size="text-9xl" /> : <Text style={{ fontSize: 140 }}>{emoji}</Text>}
         {spots.map((s) => (
           <View key={s.id} className="absolute" style={{ left: `${s.x}%`, top: `${s.y}%` }}>
             <Pressable

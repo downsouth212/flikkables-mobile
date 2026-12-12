@@ -7,7 +7,7 @@ import type { AdminOverview, AdminPlayer, Battles, DropSpot } from '@/features/a
 import { adminApi } from '@/features/admin/utils/admin-api';
 import { getFix } from '@/features/game/hooks/use-location';
 import type { City } from '@/features/game/types/game';
-import { CITIES } from '@/features/game/utils/cities';
+import { useCitySearch } from '@/features/places/hooks/use-city-search';
 
 export const ADMIN_TABS = ['invite', 'users', 'dummy', 'settings', 'drop'] as const;
 
@@ -36,7 +36,6 @@ export function useAdminScreen() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const [pickup, setPickup] = useState('');
-  const [nearby, setNearby] = useState('');
   const [maxOwned, setMaxOwned] = useState('');
 
   const [dropCount, setDropCount] = useState('5');
@@ -65,7 +64,6 @@ export function useAdminScreen() {
       const next = await adminApi.overview();
       setData(next);
       setPickup(String(next.settings.pickup_radius_m));
-      setNearby(String(next.settings.nearby_radius_km));
       setMaxOwned(String(next.settings.max_owned));
       setFeatures({
         show_guilds: next.settings.show_guilds === 1,
@@ -103,7 +101,6 @@ export function useAdminScreen() {
     run('settings', async () => {
       await adminApi.saveSettings({
         pickup_radius_m: Number(pickup),
-        nearby_radius_km: Number(nearby),
         max_owned: Number(maxOwned),
       });
       return 'Settings saved!';
@@ -234,9 +231,7 @@ export function useAdminScreen() {
       return `${email} is no longer an admin.`;
     });
 
-  const cities = CITIES.filter((c) =>
-    `${c.name} ${c.country}`.toLowerCase().includes(cityQuery.trim().toLowerCase()),
-  ).slice(0, 5);
+  const { cities, searching: citySearching } = useCitySearch(cityQuery);
 
   return {
     back: () => router.back(),
@@ -269,7 +264,7 @@ export function useAdminScreen() {
     notice,
     busy,
     isMaster: data?.me.role === 'master',
-    rules: { pickup, setPickup, nearby, setNearby, maxOwned, setMaxOwned, save: saveSettings },
+    rules: { pickup, setPickup, maxOwned, setMaxOwned, save: saveSettings },
     dropper: {
       count: dropCount,
       setCount: setDropCount,
@@ -288,6 +283,7 @@ export function useAdminScreen() {
     cityQuery,
     setCityQuery,
     cities,
+    citySearching,
     players,
     playerQuery,
     setPlayerQuery,
