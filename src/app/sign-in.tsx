@@ -106,8 +106,8 @@ export default function SignInScreen() {
             onChangeText={setPassword}
             placeholder="At least 8 characters"
             secureTextEntry
-            autoComplete={creating ? 'new-password' : 'current-password'}
-            textContentType={creating ? 'newPassword' : 'password'}
+            autoComplete="password"
+            textContentType="password"
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="go"
