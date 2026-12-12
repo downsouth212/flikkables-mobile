@@ -186,7 +186,11 @@ extraRoutes.post('/game/postcards', async (c) => {
       await new Storage(c.env).put('storage', postcardKey(card.id), image.bytes, { httpMetadata: { contentType: image.mime } })
       await d.update(postcards).set({ status: 'succeeded', error: null }).where(eq(postcards.id, card.id))
     } catch (err) {
-      const message = err instanceof Error ? err.message.slice(0, 200) : 'Image generation failed.'
+      const raw = err instanceof Error ? err.message : ''
+      const message = /prohibited|safety|blocked|unable to process/i.test(raw)
+        ? 'This photo couldn’t be turned into a postcard. Try another one.'
+        : 'The postcard couldn’t be made. Try again in a bit.'
+      console.error('postcard generation failed', raw.slice(0, 300))
       await d.update(postcards).set({ status: 'failed', error: message }).where(eq(postcards.id, card.id))
     }
   })()
