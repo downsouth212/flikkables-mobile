@@ -39,6 +39,19 @@ const NEON_LIGHT = {
     glow: '#B44CFF',
   } as const;
 
+/** The welcome / sign-in screen, matched to the Flikkables logo. */
+export const AuthColors = {
+  base: '#0F0B1E',
+  purple: '#A855F7',
+  coral: '#FB7185',
+  border: '#3B2D66',
+  focus: '#E879F9',
+  pill: 'rgba(46, 28, 92, 0.55)',
+  pillBorder: 'rgba(168, 85, 247, 0.25)',
+  glow: 'rgba(168, 85, 247, 0.45)',
+  glowEdge: 'rgba(168, 85, 247, 0)',
+} as const;
+
 export const Colors = { light: NEON_LIGHT, dark: NEON } as const;
 
 export type ThemeColor = keyof typeof NEON;
@@ -53,6 +66,8 @@ export const Fonts = Platform.select({
     rounded: 'ChakraPetch_700Bold',
     display: 'ChakraPetch_700Bold',
     displaySemi: 'ChakraPetch_600SemiBold',
+    friendly: 'Fredoka_600SemiBold',
+    friendlyBold: 'Fredoka_700Bold',
     /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
@@ -62,6 +77,8 @@ export const Fonts = Platform.select({
     rounded: 'ChakraPetch_700Bold',
     display: 'ChakraPetch_700Bold',
     displaySemi: 'ChakraPetch_600SemiBold',
+    friendly: 'Fredoka_600SemiBold',
+    friendlyBold: 'Fredoka_700Bold',
     mono: 'monospace',
   },
   web: {
@@ -70,6 +87,8 @@ export const Fonts = Platform.select({
     rounded: 'ChakraPetch_700Bold',
     display: 'ChakraPetch_700Bold',
     displaySemi: 'ChakraPetch_600SemiBold',
+    friendly: 'Fredoka_600SemiBold',
+    friendlyBold: 'Fredoka_700Bold',
     mono: 'var(--font-mono)',
   },
 });

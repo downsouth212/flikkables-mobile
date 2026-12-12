@@ -58,6 +58,8 @@ export const durations = {
   flap: 120,
   /** A walking step bob. */
   step: 280,
+  /** Sign-in: the logo floats up and down, one half-cycle of a 3s loop. */
+  float: 1500,
   /** Garden: a ripple ring spreads across the pond or fountain. */
   ripple: 1200,
   /** Airport: the plane climbs out of the gate. */

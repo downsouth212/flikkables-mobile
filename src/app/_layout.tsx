@@ -2,6 +2,7 @@ import '@/global.css';
 
 import Constants from 'expo-constants';
 import { ChakraPetch_600SemiBold, ChakraPetch_700Bold, useFonts } from '@expo-google-fonts/chakra-petch';
+import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { HeroUINativeProvider } from 'heroui-native';
@@ -93,7 +94,7 @@ function navTheme(scheme: 'light' | 'dark') {
 }
 
 export default function RootLayout() {
-  useFonts({ ChakraPetch_700Bold, ChakraPetch_600SemiBold });
+  useFonts({ ChakraPetch_700Bold, ChakraPetch_600SemiBold, Fredoka_600SemiBold, Fredoka_700Bold });
   const { theme } = useUniwind();
   const scheme = theme === 'light' ? 'light' : 'dark';
   return (

@@ -1,17 +1,16 @@
-import { Button, FieldError, Input, Label, Spinner, TextField } from 'heroui-native';
+import { FieldError, Label, TextField } from 'heroui-native';
 import { useRef, useState } from 'react';
 import { Text, type TextInput, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
-import { pressHaptic } from '@/components/pressable';
 import { Segmented } from '@/components/segmented';
-import { Image } from '@/components/image';
-import { Colors, Fonts } from '@/constants/theme';
+import { AuthColors, Fonts } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
+import { AuthInput } from '@/features/auth/components/auth-input';
+import { FloatingLogo } from '@/features/auth/components/floating-logo';
+import { GradientButton } from '@/features/auth/components/gradient-button';
 
 type Mode = 'Sign in' | 'Create account';
-
-const BUTTON_GLOW = { boxShadow: `0 0 24px ${Colors.dark.glow}99` };
 
 export default function SignInScreen() {
   const { signInWithEmail, signUpWithEmail } = useAuth();
@@ -26,7 +25,6 @@ export default function SignInScreen() {
   const passwordRef = useRef<TextInput>(null);
 
   const submit = async () => {
-    pressHaptic();
     setError(null);
     if (!email.includes('@')) return setError('Enter your email address.');
     if (password.length < 8) return setError('Use a password of at least 8 characters.');
@@ -49,24 +47,23 @@ export default function SignInScreen() {
       keyboardShouldPersistTaps="handled"
       bottomOffset={140}
     >
-      <View className="-mx-5 items-center">
-        <Image source={require('@/assets/images/game/hero-launch.jpg')} className="aspect-[3/2] w-full" contentFit="cover" />
-      </View>
-      <View className="items-center gap-2">
-        <Text className="text-5xl text-foreground" style={{ fontFamily: Fonts?.display, textShadowColor: Colors.dark.glow, textShadowRadius: 18 }}>
-          FLIKKABLES
-        </Text>
-        <Text className="text-center text-base text-muted">
+      <FloatingLogo />
+      <View
+        className="flex-row items-center gap-3 rounded-3xl px-4 py-3"
+        style={{ backgroundColor: AuthColors.pill, borderWidth: 1, borderColor: AuthColors.pillBorder }}
+      >
+        <Text className="text-2xl">🌍</Text>
+        <Text className="flex-1 text-center text-base text-foreground" style={{ fontFamily: Fonts?.friendly }}>
           Flikk little creatures to real cities around the world. Find the ones that land near you.
         </Text>
+        <Text className="text-2xl">✈️</Text>
       </View>
-      <Segmented<Mode> values={['Create account', 'Sign in']} value={mode} onChange={setMode} />
+      <Segmented<Mode> values={['Create account', 'Sign in']} value={mode} onChange={setMode} tint={AuthColors.purple} />
       <View className="gap-4">
         {creating ? (
           <TextField>
             <Label>Your name</Label>
-            <Input
-              className="leading-none"
+            <AuthInput
               value={name}
               onChangeText={setName}
               placeholder="What other players see"
@@ -81,9 +78,8 @@ export default function SignInScreen() {
         ) : null}
         <TextField>
           <Label>Email</Label>
-          <Input
+          <AuthInput
             ref={emailRef}
-            className="leading-none"
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
@@ -99,9 +95,8 @@ export default function SignInScreen() {
         </TextField>
         <TextField isInvalid={error !== null}>
           <Label>Password</Label>
-          <Input
+          <AuthInput
             ref={passwordRef}
-            className="leading-none"
             value={password}
             onChangeText={setPassword}
             placeholder="At least 8 characters"
@@ -117,15 +112,7 @@ export default function SignInScreen() {
           <FieldError>{error ?? ''}</FieldError>
         </TextField>
       </View>
-      <View className="rounded-2xl" style={BUTTON_GLOW}>
-        <Button size="lg" onPress={submit} isDisabled={busy}>
-          {busy ? (
-            <Spinner color="white" />
-          ) : (
-            <Button.Label style={{ fontFamily: Fonts?.display }}>{creating ? 'CREATE ACCOUNT' : 'SIGN IN'}</Button.Label>
-          )}
-        </Button>
-      </View>
+      <GradientButton label={creating ? 'Create Account' : 'Sign In'} busy={busy} onPress={() => void submit()} />
     </KeyboardAwareScrollView>
   );
 }

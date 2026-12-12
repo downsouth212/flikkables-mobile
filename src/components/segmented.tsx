@@ -9,6 +9,8 @@ type SegmentedProps<T extends string> = {
   onChange: (value: T) => void;
   /** Display labels for the segments, if different from the values (e.g. ['Auto','Light','Dark']). */
   labels?: readonly string[];
+  /** Override the selected tint (defaults to the accent token). */
+  tint?: string;
 };
 
 /**
@@ -21,14 +23,14 @@ type SegmentedProps<T extends string> = {
  *   <Segmented values={['system','light','dark']} labels={['Auto','Light','Dark']}
  *     value={mode} onChange={setMode} />
  */
-export function Segmented<T extends string>({ values, value, onChange, labels }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ values, value, onChange, labels, tint }: SegmentedProps<T>) {
   const accent = useThemeColor('accent');
   const selectedIndex = Math.max(0, values.indexOf(value));
   return (
     <SegmentedControl
       values={(labels ?? values) as string[]}
       selectedIndex={selectedIndex}
-      tintColor={accent}
+      tintColor={tint ?? accent}
       onChange={(e) => {
         const i = e.nativeEvent.selectedSegmentIndex;
         if (values[i] !== undefined) onChange(values[i]);
