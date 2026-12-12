@@ -17,6 +17,7 @@ import { GameDialog } from '@/features/game/components/game-dialog';
 import { LandingCard } from '@/features/game/components/landing-card';
 import { ReturnDialog } from '@/features/game/components/return-dialog';
 import { StreakPopup } from '@/features/game/components/streak-popup';
+import { HomeLogo } from '@/features/game/components/home-logo';
 import { UserStatusBar } from '@/features/game/components/user-status-bar';
 import { useHomeScreen } from '@/features/game/hooks/use-home-screen';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
@@ -60,11 +61,8 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={s.refreshing} onRefresh={s.reload} tintColor={accent} />}
       >
         <View className="flex-row items-center justify-between gap-3">
-          <View className="flex-1">
-            <Text className="text-3xl text-foreground" style={{ fontFamily: Fonts?.display }}>
-              Flikkables
-            </Text>
-            <Text className="text-sm text-muted">Send them on adventures!</Text>
+          <View className="flex-1 items-start">
+            <HomeLogo />
           </View>
           <View className="flex-row items-center gap-1.5 rounded-full bg-surface px-3 py-1.5">
             <View className="size-2 rounded-full bg-success" />

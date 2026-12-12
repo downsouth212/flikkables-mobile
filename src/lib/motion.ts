@@ -62,6 +62,10 @@ export const durations = {
   ripple: 1200,
   /** Airport: the plane climbs out of the gate. */
   takeoff: 1400,
+  /** Home logo: one tilt of the playful wobble when it is tapped or flicked. */
+  wobble: 90,
+  /** Home logo: travel emojis float up and fade. */
+  burst: 1100,
 } as const;
 
 export const easings = {
