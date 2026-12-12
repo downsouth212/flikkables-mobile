@@ -99,7 +99,7 @@ export default function SignInScreen() {
             ref={passwordRef}
             value={password}
             onChangeText={setPassword}
-            placeholder="At least 8 characters"
+            placeholder={creating ? 'At least 8 characters' : 'Your password'}
             secureTextEntry
             autoComplete="password"
             textContentType="password"
