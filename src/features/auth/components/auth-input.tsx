@@ -25,6 +25,7 @@ export function AuthInput({ onFocus, onBlur, style, ...rest }: AuthInputProps) {
         {
           borderRadius: 14,
           borderWidth: 1,
+          paddingHorizontal: 16,
           borderColor: focused ? AuthColors.focus : AuthColors.border,
           boxShadow: focused ? `0 0 14px ${AuthColors.glow}` : undefined,
         },

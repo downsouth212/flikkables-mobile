@@ -39,8 +39,8 @@ export function FloatingLogo() {
   return (
     <View className="items-center justify-center" style={{ height: GLOW_H }} accessible accessibilityRole="image" accessibilityLabel="Flikkables: send them on adventures!">
       <Canvas pointerEvents="none" style={{ position: 'absolute', width: GLOW_W, height: GLOW_H }}>
-        <Circle cx={GLOW_W / 2} cy={GLOW_H / 2} r={GLOW_W / 2}>
-          <RadialGradient c={vec(GLOW_W / 2, GLOW_H / 2)} r={GLOW_W / 2} colors={[AuthColors.glow, AuthColors.glowEdge]} />
+        <Circle cx={GLOW_W / 2} cy={GLOW_H / 2} r={GLOW_H / 2}>
+          <RadialGradient c={vec(GLOW_W / 2, GLOW_H / 2)} r={GLOW_H / 2} colors={[AuthColors.glow, AuthColors.glowEdge]} />
         </Circle>
       </Canvas>
       <Animated.View style={style}>

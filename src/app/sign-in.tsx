@@ -45,7 +45,7 @@ export default function SignInScreen() {
       className="flex-1 bg-background"
       contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6"
       keyboardShouldPersistTaps="handled"
-      bottomOffset={140}
+      bottomOffset={200}
     >
       <FloatingLogo />
       <View
