@@ -1,6 +1,6 @@
 import { Spinner } from 'heroui-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Pressable } from '@/components/pressable';
@@ -45,7 +45,9 @@ function Tile({ card, received, onPress }: { card: Postcard; received: boolean; 
 export function PostcardGallery({ p }: { p: PostcardsState }) {
   const [view, setView] = useState<(typeof VIEWS)[number]>('mine');
   const [open, setOpen] = useState<Postcard | null>(null);
-  const [imageW, setImageW] = useState(280);
+  const { height } = useWindowDimensions();
+  // The sheet's content area is capped at min(520, 62% of the screen); leave room for the emoji and the lines above.
+  const imageH = Math.max(200, Math.min(520, height * 0.62) - 200);
   const list = view === 'mine' ? p.mine : p.received;
   const received = view === 'received';
 
@@ -89,8 +91,10 @@ export function PostcardGallery({ p }: { p: PostcardsState }) {
           </View>
         ) : null}
         {open && open.status === 'succeeded' ? (
-          <View className="w-full shrink-0" onLayout={(e) => setImageW(e.nativeEvent.layout.width)} style={{ height: (imageW * 4) / 3 }}>
-            <AuthImage uri={postcardImageURL(open.id)} className="h-full w-full rounded-xl" fit="contain" />
+          <View className="items-center">
+            <View style={{ height: imageH, width: (imageH * 3) / 4 }}>
+              <AuthImage uri={postcardImageURL(open.id)} className="h-full w-full rounded-xl" fit="contain" />
+            </View>
           </View>
         ) : null}
         {open && open.status !== 'succeeded' ? <Text className="text-center text-sm text-muted">Still making this postcard…</Text> : null}
