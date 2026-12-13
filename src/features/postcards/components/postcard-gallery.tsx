@@ -71,10 +71,6 @@ export function PostcardGallery({ p }: { p: PostcardsState }) {
 
       <GameDialog isOpen={open !== null} onClose={() => setOpen(null)} title={open ? open.character_name : ''} scroll>
         {open ? <Text className="text-center text-6xl">{open.character_emoji}</Text> : null}
-        {open && open.status === 'succeeded' ? (
-          <AuthImage uri={postcardImageURL(open.id)} className="aspect-[3/4] w-full rounded-xl" fit="contain" />
-        ) : null}
-        {open && open.status !== 'succeeded' ? <Text className="text-center text-sm text-muted">Still making this postcard…</Text> : null}
         {open ? (
           <View className="gap-1">
             <Text className="text-sm text-foreground">📍 {open.place}</Text>
@@ -91,6 +87,10 @@ export function PostcardGallery({ p }: { p: PostcardsState }) {
             ) : null}
           </View>
         ) : null}
+        {open && open.status === 'succeeded' ? (
+          <AuthImage uri={postcardImageURL(open.id)} className="aspect-[3/4] w-full rounded-xl" fit="contain" />
+        ) : null}
+        {open && open.status !== 'succeeded' ? <Text className="text-center text-sm text-muted">Still making this postcard…</Text> : null}
       </GameDialog>
     </View>
   );
