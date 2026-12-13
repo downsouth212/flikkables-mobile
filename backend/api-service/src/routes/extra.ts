@@ -54,8 +54,8 @@ async function geminiPostcard(key: string, prompt: string, photo: File) {
     body: JSON.stringify({
       model: GEMINI_MODEL,
       input: [
-        { type: 'text', text: prompt },
         { type: 'image', mime_type: photo.type || 'image/jpeg', data: toBase64(await photo.arrayBuffer()) },
+        { type: 'text', text: prompt },
       ],
       response_format: { type: 'image', mime_type: 'image/jpeg', aspect_ratio: '3:4', image_size: '1K' },
     }),
@@ -162,7 +162,7 @@ extraRoutes.post('/game/postcards', async (c) => {
   const [f] = await d.select().from(flikkables).where(eq(flikkables.id, flikkableID))
   if (!f) return c.json({ error: 'That Flikkable is gone.' }, 404)
   const [me] = await d.select().from(profiles).where(eq(profiles.user_id, userId))
-  const prompt = `Transform every person's face in this photo into a Disney/Pixar 3D animated CGI style, with big expressive eyes and soft smooth skin. Keep all hair, clothing, bodies and the background exactly as they are, photorealistic. Add a travel postcard decorative border on the left. Stamp "${location}" at the bottom. Add a big, bold "${f.emoji}" character sticker in the top-right corner, about a quarter of the postcard's width, clearly visible. Keep the whole border, the stamp text and the sticker inside the frame with a little margin so nothing is cut off.`
+  const prompt = `Redraw every person in this photo as a 3D animated movie character in the Disney/Pixar CGI style (like Encanto or Moana). This is the main change and it must be obvious at a glance: each person should clearly look like a rendered cartoon character, not a real photo. Give them big expressive eyes, smooth stylised skin, soft rounded simplified features and a friendly Pixar smile, while keeping them recognisable: the same hairstyle and hair colour, the same expression, pose and clothing, rendered in the same 3D animated style. A realistic, photographic face is wrong. Keep the background and the setting as the real photo. Then make it a travel postcard: add a decorative postcard border down the left side, stamp "${location}" at the bottom, and add a big, bold "${f.emoji}" character sticker in the top-right corner, about a quarter of the postcard's width. Keep the border, the stamp text and the sticker inside the frame with a little margin so nothing is cut off.`
   const key = c.env.GEMINI_API_KEY
   if (!key) return c.json({ error: 'Postcards are unavailable right now. Try again in a bit.' }, 503)
   const [card] = await d
