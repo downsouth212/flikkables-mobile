@@ -45,6 +45,7 @@ function Tile({ card, received, onPress }: { card: Postcard; received: boolean; 
 export function PostcardGallery({ p }: { p: PostcardsState }) {
   const [view, setView] = useState<(typeof VIEWS)[number]>('mine');
   const [open, setOpen] = useState<Postcard | null>(null);
+  const [imageW, setImageW] = useState(280);
   const list = view === 'mine' ? p.mine : p.received;
   const received = view === 'received';
 
@@ -88,7 +89,9 @@ export function PostcardGallery({ p }: { p: PostcardsState }) {
           </View>
         ) : null}
         {open && open.status === 'succeeded' ? (
-          <AuthImage uri={postcardImageURL(open.id)} className="aspect-[3/4] w-full rounded-xl" fit="contain" />
+          <View className="w-full shrink-0" onLayout={(e) => setImageW(e.nativeEvent.layout.width)} style={{ height: (imageW * 4) / 3 }}>
+            <AuthImage uri={postcardImageURL(open.id)} className="h-full w-full rounded-xl" fit="contain" />
+          </View>
         ) : null}
         {open && open.status !== 'succeeded' ? <Text className="text-center text-sm text-muted">Still making this postcard…</Text> : null}
       </GameDialog>
