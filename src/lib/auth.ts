@@ -7,8 +7,8 @@ import { storage } from "@/lib/storage";
 
 // The `auth` and `api` rows of `newly services list`. Here and not in app.json:
 // anything under `expo.extra` is a native input and costs a full native build.
-export const AUTH_URL: string = "https://auth-607304eb-c9a0-43e5-81da-53dd783f24f7-dev.api.newlyapp.com";
-export const API_URL: string = "https://api-607304eb-c9a0-43e5-81da-53dd783f24f7-dev.api.newlyapp.com";
+export const AUTH_URL: string = "https://auth-607304eb-c9a0-43e5-81da-53dd783f24f7-dev2.api.newlyapp.com";
+export const API_URL: string = "https://api-607304eb-c9a0-43e5-81da-53dd783f24f7-dev2.api.newlyapp.com";
 
 export const BEARER_TOKEN_KEY = "expobase_bearer_token";
 
